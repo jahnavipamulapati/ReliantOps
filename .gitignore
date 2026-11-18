@@ -1,3 +1,4 @@
+
 # Environment variables and secrets
 .env
 .env.*
@@ -9,6 +10,11 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
 
 # Terraform
 .terraform/
@@ -38,7 +44,6 @@ Thumbs.db
 *.key
 *.p12
 *.pfx
-
 
 # Python package build metadata
 *.egg-info/
