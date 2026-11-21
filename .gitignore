@@ -47,3 +47,7 @@ Thumbs.db
 
 # Python package build metadata
 *.egg-info/
+
+
+# Separate Linux practice
+linux-practice/
