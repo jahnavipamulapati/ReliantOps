@@ -272,3 +272,74 @@ def test_delete_service_database_error(test_client):
 
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+
+def test_update_nonexistent_service(test_client):
+    payload = {
+        "name": "Missing Service",
+        "description": "Testing missing service update",
+        "environment": "testing",
+        "status": "healthy",
+    }
+
+    response = test_client.put(
+        "/api/v1/services/999999",
+        json=payload,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Service not found."
+
+
+def test_delete_nonexistent_service(test_client):
+    response = test_client.delete(
+        "/api/v1/services/999999"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Service not found."
+
+
+def test_update_duplicate_service_name(test_client):
+    first_payload = {
+        "name": "Existing Service",
+        "description": "First service",
+        "environment": "testing",
+        "status": "healthy",
+    }
+
+    second_payload = {
+        "name": "Another Service",
+        "description": "Second service",
+        "environment": "testing",
+        "status": "healthy",
+    }
+
+    first_response = test_client.post(
+        "/api/v1/services/",
+        json=first_payload,
+    )
+    second_response = test_client.post(
+        "/api/v1/services/",
+        json=second_payload,
+    )
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 201
+
+    second_service_id = second_response.json()["id"]
+
+    updated_payload = {
+        **second_payload,
+        "name": "Existing Service",
+    }
+
+    response = test_client.put(
+        f"/api/v1/services/{second_service_id}",
+        json=updated_payload,
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "A service with this name already exists."
+    )
