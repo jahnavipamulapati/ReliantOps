@@ -51,3 +51,4 @@ Thumbs.db
 
 # Separate Linux practice
 linux-practice/
+*.tfplan
