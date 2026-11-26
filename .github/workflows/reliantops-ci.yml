@@ -58,3 +58,24 @@ jobs:
 
       - name: Run automated tests
         run: pytest
+
+      - name: Validate Docker Compose configuration
+        run: |
+          if [ -e .env.docker ]; then
+            echo "Error: .env.docker already exists; refusing to overwrite it."
+            exit 1
+          fi
+
+          trap 'rm -f .env.docker' EXIT
+
+          cat > .env.docker <<'EOF'
+          POSTGRES_DB=ci_db
+          POSTGRES_USER=ci_user
+          POSTGRES_PASSWORD=ci_dummy_password
+          DATABASE_URL=postgresql+psycopg://ci_user:ci_dummy_password@postgres:5432/ci_db
+          EOF
+
+          docker compose config --quiet
+
+      - name: Build ReliantOps Docker image
+        run: docker build -t reliantops-api:0.1 .
