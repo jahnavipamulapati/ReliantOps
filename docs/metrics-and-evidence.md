@@ -100,6 +100,17 @@ reconstructed at the end.
 | Recovery duration | Not systematically measured |
 | Resource limits | Not configured |
 | Resource usage under load | Not measured |
+| API metrics endpoint | Implemented and verified |
+| Prometheus API scraping | Configured and verified |
+| Grafana Prometheus datasource | Configured and verified |
+| Grafana overview dashboard | Implemented and visually verified |
+| API availability alert | Rule loaded, validated and tested |
+| High 5xx-rate alert | Rule loaded, validated and tested |
+| High latency alert | Rule loaded, validated and tested |
+| Alert rule unit tests | 3 simulated scenarios passed |
+| Alert notifications / Alertmanager | Not configured |
+| Actual alert detection time | Not measured |
+| Alert false-positive rate | Not measured |
 
 ## 5. Future Measurement Roadmap
 
@@ -127,12 +138,14 @@ reconstructed at the end.
 
 - Monitoring coverage
 - Health-check coverage
-- Alert detection time
-- Alert accuracy
-- False-positive rate
+- Alert detection time under controlled experiments
+- Alert accuracy and false-positive rate
+- Alert rule test coverage and scenario results
+- Notification delivery and integration testing, when implemented
 - Log coverage
 - Dashboard coverage
 - Time to identify an issue
+- Monitoring behavior during service and dependency failures
 
 ### Reliability and Incident Response
 
@@ -222,6 +235,9 @@ Use the following sources where applicable:
 - API requests and responses
 - Terraform plan/apply output
 - Monitoring dashboards and alert history
+- Prometheus configuration and alert rule files
+- Prometheus rule validation output (`promtool`)
+- Alert rule test results (`promtool test rules`)
 - Controlled failure and recovery experiment notes
 - Security scanning reports
 - Repeatable timing measurements
@@ -261,6 +277,11 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | Module 6.4 | Verified DB recovery without API restart |
 | Module 6.4 | Added and verified `unless-stopped` restart policies for API and DB |
 | Module 6.4 | Controlled API termination; automatic restart was not observed; manual recovery verified |
+| Module 6.10 | Implemented Prometheus API-down, high-5xx-rate and high-latency alert rules |
+| Module 6.10 | Validated Prometheus configuration and alert rules using `promtool` |
+| Module 6.10 | Passed 3 simulated alert rule tests: API down, high 5xx rate and high latency |
+| Module 6.10 | Verified all alert rules loaded in Prometheus; no alerts firing under normal conditions |
+| Module 6.10 | Alert notifications / Alertmanager not configured; actual detection time and false-positive rate not measured |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
