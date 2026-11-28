@@ -9,6 +9,28 @@ The objective is to build and operate a cloud-native application platform while 
 
 The project combines application development with infrastructure automation, observability, incident management, security, and reliability engineering.
 
+## Key Project Achievements
+
+### Testing and Quality
+- **18 automated tests passed**.
+- **99.29% code coverage**, exceeding the configured **90% coverage threshold**.
+- 100% coverage across service routes, main application, models, schemas, and database session.
+
+### Infrastructure and Automation
+- Implemented Terraform configuration for an AWS networking foundation covering **7 AWS resource types**.
+- Implemented a GitHub Actions CI workflow; **workflow run #10 passed** after resolving Compose environment configuration.
+- Docker image built in **47.3 seconds**, with an image size of approximately **278 MB**.
+
+### Monitoring and Reliability
+- Implemented **3 Prometheus alert rules**.
+- Validated **3 alert-rule simulation scenarios**.
+- Built a Grafana overview dashboard with **7 panels**.
+- Verified the API-down alert lifecycle from target-down detection through firing, recovery, and alert inactivity.
+- Verified database persistence across container restarts and database recovery without restarting the API.
+- Operated a local Docker Compose stack with **4 services/containers**: API, PostgreSQL, Prometheus, and Grafana.
+
+Metrics represent local development and validation evidence, not production performance or availability measurements.
+
 ## Technology Stack
 
 ### Implemented
@@ -25,15 +47,17 @@ The project combines application development with infrastructure automation, obs
 - Python Package Management: pip and virtual environments
 - Containerization: Docker
 - Container Orchestration (local): Docker Compose
-
-### Planned
 - Infrastructure as Code: Terraform
+- Cloud Infrastructure: AWS networking foundation
 - CI/CD: GitHub Actions
 - Monitoring and Observability: Prometheus and Grafana
-- Orchestration: Kubernetes and Helm
-- Cloud Platform: Amazon Web Services (AWS)
+
+### Planned
+- Cloud application deployment on AWS
 - Configuration Management: Ansible
-- Security: Trivy and secure secrets management
+- Container Orchestration: Kubernetes and Helm
+- Security scanning and hardening: Trivy
+- Advanced secrets management
 - AI-assisted operational analysis
 
 ## Current Implementation
@@ -272,51 +296,61 @@ The default `docker compose down` command does not delete the PostgreSQL named v
 
 ## Project Roadmap
 
-The project will progressively introduce:
+### Completed
+- Application foundation and Service Management REST API.
+- PostgreSQL integration and database migrations.
+- Automated testing and coverage enforcement.
+- Docker image creation and Docker Compose deployment.
+- Container persistence, health checks, recovery, and operational observations.
+- Terraform AWS networking foundation.
+- GitHub Actions CI workflow.
+- Prometheus monitoring and metrics scraping.
+- Grafana datasource and overview dashboard.
+- Prometheus alert rules and alert simulation testing.
+- API-down alert lifecycle verification.
+- Reliability evidence and operational documentation.
 
-- Infrastructure as Code using Terraform.
-- CI/CD automation using GitHub Actions.
-- Monitoring and observability using Prometheus and Grafana.
-- Cloud deployment using AWS.
-- Configuration management using Ansible.
-- Container orchestration using Kubernetes and Helm.
-- Security scanning and hardening.
-- Incident management and reliability practices.
-- AI-assisted operational analysis.
-
-These capabilities will be documented as they are implemented and verified.
+### Next
+- Deploy the application infrastructure and services on AWS.
+- Implement configuration management using Ansible.
+- Introduce Kubernetes and Helm.
+- Add security scanning and hardening.
+- Expand operational reliability testing and evidence collection.
+- Explore AI-assisted operational analysis.
 
 ## Project Status
 
-**Current phase:** Application Foundation, Automated Testing, and Containerization
+**Current phase:** Cloud Infrastructure, CI/CD, Monitoring, and Reliability Engineering
 
-**Completed:**
+### Completed
 - Initial development environment setup.
-- Python package structure.
-- FastAPI application.
-- PostgreSQL integration.
-- SQLAlchemy models and database sessions.
-- Alembic database migrations.
-- Service Management REST API.
-- API CRUD and error-handling verification.
+- Python project structure and FastAPI application.
+- PostgreSQL integration, SQLAlchemy models, and Alembic migrations.
+- Service Management REST API and CRUD/error-handling verification.
 - Application and database health checks.
-- Automated API testing.
-- Separate test database configuration.
-- Pytest and code coverage configuration.
-- 14 passing tests and 93% code coverage.
+- Automated API testing and separate test database configuration.
+- **18 passing tests with 99.29% code coverage** and a 90% coverage threshold.
 - Dockerfile and Docker image build.
-- API containerization.
 - Docker Compose API and PostgreSQL deployment.
 - PostgreSQL health check and API startup dependency.
 - Docker named-volume persistence verification.
 - Container restart and recreation recovery testing.
 - Container logs and resource usage observation.
-- Localhost-only API port exposure.
-- Docker configuration and Git exclusion review.
+- Localhost-only API port exposure and database port isolation.
+- Terraform AWS networking foundation.
+- GitHub Actions CI workflow, with successful workflow run #10.
+- Prometheus metrics collection and scraping.
+- Grafana datasource configuration and 7-panel overview dashboard.
+- 3 Prometheus alert rules.
+- 3 alert-rule simulation scenarios passed.
+- API-down alert lifecycle verification.
+- Final local stack verification with API, PostgreSQL, Prometheus, and Grafana.
+- Metrics, reliability evidence, and operational documentation.
 
-**Next focus:** Progressively implement infrastructure automation, observability, operational monitoring, and reliability engineering capabilities.
+### Next Focus
+AWS application deployment, Ansible configuration management, Kubernetes/Helm, security hardening, and AI-assisted operational analysis.
 
-Technologies and capabilities listed under the planned roadmap should not be considered implemented until they have been built and verified.
+Project metrics reflect verified development and test evidence. Production uptime, load/performance benchmarks, measured MTTR/MTTD, cost savings, and automation time savings have not yet been established.
 
 ## Author
 
