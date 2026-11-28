@@ -1,0 +1,58 @@
+rule_files:
+  - /etc/prometheus/alert_rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: API down alert fires after 1 minute
+    interval: 1m
+    input_series:
+      - series: 'up{job="reliantops-api"}'
+        values: '1 0 0'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ReliantOpsAPIDown
+        exp_alerts:
+          - exp_labels:
+              job: reliantops-api
+              severity: critical
+              service: reliantops-api
+            exp_annotations:
+              summary: "ReliantOps API is down"
+              description: "Prometheus has been unable to scrape the ReliantOps API for at least 1 minute."
+
+  - name: High 5xx error rate alert fires
+    interval: 1m
+    input_series:
+      - series: 'http_requests_total{job="reliantops-api",handler="/api",status="2xx"}'
+        values: '0 54 114 174 234 294 354 414 474 534 594'
+      - series: 'http_requests_total{job="reliantops-api",handler="/api",status="5xx"}'
+        values: '0 6 12 18 24 30 36 42 48 54 60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ReliantOpsHigh5xxRate
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: reliantops-api
+            exp_annotations:
+              summary: "High API 5xx error rate"
+              description: "More than 5% of API requests are returning 5xx responses for at least 5 minutes."
+
+  - name: High latency alert fires
+    interval: 1m
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{job="reliantops-api",handler="/api",le="1.0"}'
+        values: '0 80 160 240 320 400 480 560 640 720 800'
+      - series: 'http_request_duration_seconds_count{job="reliantops-api",handler="/api"}'
+        values: '0 100 200 300 400 500 600 700 800 900 1000'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ReliantOpsHighLatency
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: reliantops-api
+            exp_annotations:
+              summary: "High API request latency"
+              description: "More than 10% of API requests are taking longer than 1 second for at least 5 minutes."
