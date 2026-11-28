@@ -73,9 +73,10 @@ jobs:
           POSTGRES_USER=ci_user
           POSTGRES_PASSWORD=ci_dummy_password
           DATABASE_URL=postgresql+psycopg://ci_user:ci_dummy_password@postgres:5432/ci_db
+          GRAFANA_ADMIN_PASSWORD=ci_dummy_password
           EOF
 
-          docker compose config --quiet
+          docker compose --env-file .env.docker config --quiet
 
       - name: Build ReliantOps Docker image
         run: docker build -t reliantops-api:0.1 .
