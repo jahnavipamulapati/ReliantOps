@@ -104,12 +104,13 @@ reconstructed at the end.
 | Prometheus API scraping | Configured and verified |
 | Grafana Prometheus datasource | Configured and verified |
 | Grafana overview dashboard | Implemented and visually verified |
-| API availability alert | Rule loaded, validated and tested |
-| High 5xx-rate alert | Rule loaded, validated and tested |
-| High latency alert | Rule loaded, validated and tested |
+| API availability alert | Rule loaded and healthy; live down → pending → firing → recovery validated |
+| High 5xx-rate alert | Rule loaded and healthy; simulated validation passed; live firing/recovery not tested |
+| High latency alert | Rule loaded and healthy; simulated validation passed; live firing/recovery not tested |
 | Alert rule unit tests | 3 simulated scenarios passed |
 | Alert notifications / Alertmanager | Not configured |
-| Actual alert detection time | Not measured |
+| Actual API-down detection time | Not systematically measured |
+| High 5xx / latency detection time | Not measured live |
 | Alert false-positive rate | Not measured |
 
 ## 5. Future Measurement Roadmap
@@ -282,6 +283,10 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | Module 6.10 | Passed 3 simulated alert rule tests: API down, high 5xx rate and high latency |
 | Module 6.10 | Verified all alert rules loaded in Prometheus; no alerts firing under normal conditions |
 | Module 6.10 | Alert notifications / Alertmanager not configured; actual detection time and false-positive rate not measured |
+| Module 6.11 | Live API-down alert lifecycle verified: target down, pending, firing, recovery, alert inactive |
+| Module 6.11 | High 5xx and high-latency alerts retained as simulation-validated; live firing/recovery not performed |
+| Module 6.11 | Final stack verification: four containers running; API and DB healthy; Prometheus target up; Grafana healthy |
+| Module 6.11 | Grafana dashboard API verified; 7 provisioned panels confirmed |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
