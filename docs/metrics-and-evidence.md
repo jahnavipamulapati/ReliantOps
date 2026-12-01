@@ -287,6 +287,13 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | Module 6.11 | High 5xx and high-latency alerts retained as simulation-validated; live firing/recovery not performed |
 | Module 6.11 | Final stack verification: four containers running; API and DB healthy; Prometheus target up; Grafana healthy |
 | Module 6.11 | Grafana dashboard API verified; 7 provisioned panels confirmed |
+| 2026-12-01 / Module 7.4.3 | Separated API and PostgreSQL Compose configuration using `.env.api` and `.env.docker` |
+| 2026-12-01 / Module 7.4.3 | Verified API container receives `DATABASE_URL` and PostgreSQL container does not |
+| 2026-12-01 / Module 7.4.3 | Verified API-to-PostgreSQL connectivity using SQLAlchemy `SELECT 1` |
+| 2026-12-01 / Module 7.4.3 | Verified API health endpoint returned HTTP 200 after configuration changes |
+| 2026-12-01 / Module 7.4.3 | Verified real environment files are excluded from Git and Docker build context; `.env.example` is allowed by Git |
+| 2026-12-01 / Module 7.4.3 | Updated README environment instructions and added placeholder-only `.env.example` |
+| 2026-12-01 / Module 7.4.3 | Drafted ADR-003 security design; AWS secrets, TLS, firewall and IAM implementation remain pending |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy

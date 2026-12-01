@@ -195,7 +195,9 @@ Open these URLs in your browser:
 
 Stop the development server with `Ctrl+C`.
 
-**Security note:** The `.env` file contains local configuration and must not be committed to Git.
+**Security note:** `.env` and `.env.*` files containing real configuration or
+credentials must not be committed to Git. The `.env.example` file is a
+placeholder-only template and may be committed.
 
 ## Run with Docker Compose
 
@@ -203,7 +205,10 @@ Stop the development server with `Ctrl+C`.
 
 - Docker Desktop with WSL2 integration enabled, or a Linux Docker Engine installation
 - Docker Compose
-- Local Docker environment configuration file (`.env.docker`)
+- Local environment files used by Docker Compose:
+  - `.env` — Grafana admin password interpolation.
+  - `.env.api` — API container database connection.
+  - `.env.docker` — PostgreSQL initialization settings.
 
 ### Start the application
 
@@ -265,8 +270,8 @@ The default `docker compose down` command does not delete the PostgreSQL named v
 
 - The API is published on `127.0.0.1:8000`, rather than all host network interfaces.
 - PostgreSQL is not published to the host and is accessible through the internal Compose network.
-- `.env.docker` contains local configuration and must not be committed.
-- `.env.docker` is excluded from the Docker build context through `.dockerignore`.
+- `.env`, `.env.api`, and `.env.docker` contain local configuration or credentials and must not be committed.
+- These environment files are excluded from Git through `.gitignore` and from the Docker build context through `.dockerignore`.
 - Container resource limits have not yet been configured.
 - Running the application container as a non-root user is a planned hardening improvement.
 
