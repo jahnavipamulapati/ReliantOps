@@ -114,9 +114,9 @@ These are design requirements and proposals, not implemented AWS controls.
 3. Keep the AWS secrets-service and KMS selection deferred until Module 7.4.4 establishes credential lifecycle, rotation, audit, and cost requirements.
 4. Document that exact outbound firewall rules and IAM policies depend on the selected compute platform and its dependencies.
 5. Run final formatting, whitespace, configuration, runtime, and Git diff checks after all documentation changes.
-6. Review all six pending files and commit only after final verification.
+6. Complete the remaining 7.4.3 design work and update this tracker before moving to the next checkpoint.
 
-ADR-003 has been reviewed and remains Proposed because the deployment-dependent security design details are not yet finalized. The local secrets separation and its verification are complete.
+ADR-003 has been reviewed and remains Proposed because the deployment-dependent security design details are not yet finalized. The local secrets separation and its verification are complete. The six-file documentation and configuration batch was committed as `34a367d`.
 
 Do not add AWS firewall rules or create AWS resources prematurely.
 
@@ -150,32 +150,36 @@ these activities.
 Main stack: Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic,
 Docker, Docker Compose, Prometheus, Grafana, Terraform, GitHub Actions.
 
-## 8. Pending Git Changes
+## 8. Security Work Commit and Repository State
 
-At the last known Git status, the pending changes are:
+**Six-file security work commit:** `34a367d`
 
-- Modified: `compose.yaml`.
-- Modified: `README.md`.
-- Modified: `docs/metrics-and-evidence.md`.
-- New: `.env.example`.
-- New: `docs/decisions/ADR-003-security-design.md`.
-- New: `docs/project-progress.md`.
+**Commit message:** `Separate container secrets and document security design`
 
-These changes have not been committed. Re-run `git status --short` before staging or committing.
+The commit includes six files:
+- `.env.example`
+- `README.md`
+- `compose.yaml`
+- `docs/decisions/ADR-003-security-design.md`
+- `docs/metrics-and-evidence.md`
+- `docs/project-progress.md`
+
+The commit is on the local `main` branch and has not been pushed to GitHub.
+
+The working tree was verified clean immediately after this commit.
+Always run `git status --short` before resuming work.
+
 
 ## 9. Exact Next Actions
 
 Resume in this order:
 
 1. Check the current Git status.
-2. Locate or reconstruct the documented 7.4.1 target architecture and 7.4.2 network/access decisions from the original project work; do not invent missing decisions.
-3. Reconcile ADR-003 TLS, ingress, internal traffic, firewall, and IAM requirements with those decisions.
-4. Keep AWS secrets-service and KMS selection deferred until 7.4.4 deployment requirements are established.
-5. Run final formatting and whitespace checks on tracked and untracked files.
-6. Review the complete diffs for all six pending files.
-7. Revalidate Compose and application health if configuration changes are made.
-8. Commit only after final verification.
-9. Complete the remaining 7.4.3 exit criteria, then continue 7.4.4, 7.4.5, and 7.4.6 in their original order.
+2. Recover the original 7.4.1 target architecture and 7.4.2 network/access decisions from the earlier project work or supporting notes. Do not invent missing decisions.
+3. Reconcile ADR-003 TLS termination, ingress, internal traffic, firewall, and IAM requirements with those decisions.
+4. Keep AWS secrets-service and KMS selection deferred until 7.4.4 establishes deployment, credential lifecycle, rotation, audit, and cost requirements.
+5. Finalize the security design requirements and update ADR-003 and this tracker. Keep ADR-003 Proposed until its design dependencies are resolved.
+6. Complete the remaining 7.4.3 exit criteria, then continue 7.4.4, 7.4.5, and 7.4.6 in their original order.
 
 ## 10. New-Chat Handover
 
