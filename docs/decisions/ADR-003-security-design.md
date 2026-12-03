@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ## Date
 
@@ -130,86 +130,194 @@ and cost constraints are documented.
   configuration that does not require automatic rotation.
 - Prefer Secrets Manager for database credentials and API keys when
   rotation or richer secret lifecycle controls are required.
-- Use temporary AWS credentials provided by the runtime IAM role.
+- Do not assume that application containers receive temporary AWS
+  credentials through a runtime IAM role in the initial Docker Compose
+  deployment. Any required AWS access must use a separately reviewed
+  credential-delivery mechanism.
 - Do not place long-term AWS access keys inside application containers.
-- Grant the runtime identity access only to the required parameters or
-  secrets for its environment.
+- Grant only the minimum permissions to the explicitly selected
+  identity or credential-delivery mechanism. Do not grant application
+  containers direct access to the EC2 host instance profile.
 
 ### TLS and secure application access
 
-- Any publicly accessible application endpoint must use HTTPS.
-- TLS must terminate at the selected public ingress component or an
-  appropriately configured reverse proxy.
-- The API's internal port `8000` must not be exposed directly to the public
-  internet.
-- Certificate provisioning and TLS termination implementation remain
-  pending the deployment entry-point decision.
+- Public application traffic must enter through the reverse proxy on EC2.
+- Public HTTP and HTTPS ingress will use TCP ports 80 and 443.
+- HTTPS must terminate at the selected reverse proxy.
+- Caddy is the preferred candidate; its exact version and configuration
+  remain pending implementation review.
+- The certificate strategy may use a public DNS name or a publicly trusted
+  IP-address certificate, subject to compatibility and staging tests.
+- The AWS deployment Compose configuration must not publish FastAPI
+  port 8000 on public host interfaces.
+- The reverse proxy may reach FastAPI through the internal Docker network
+  using the Compose service name `api:8000`.
 - Local development may continue using loopback HTTP endpoints.
 
 ### Network firewall and access boundaries
 
-- PostgreSQL port `5432` must not be publicly accessible.
-- The API port `8000` must not be directly exposed to the public internet.
-- If a public load balancer or reverse proxy is selected, public ingress
-  should be restricted to the required client-facing ports.
-- Application-to-database access should be limited to the application
-  workload's security group or equivalent network identity.
-- Administrative access should prefer AWS Systems Manager Session Manager
-  over publicly exposed SSH when an EC2-based design is selected.
-- Outbound traffic should be reviewed and restricted to required
-  destinations after deployment dependencies are identified.
+The accepted network design is documented in
+`docs/decisions/ADR-005-network-and-access-design.md`.
 
-The existing Terraform security group will remain unchanged until the
-compute and ingress architecture is selected.
+- EC2 security-group ingress should allow public TCP ports 80 and 443
+  only for the application entry point.
+- Do not allow public inbound SSH port 22, FastAPI port 8000,
+  PostgreSQL port 5432, Grafana port 3000, or Prometheus port 9090.
+- PostgreSQL must remain internal to the application data network.
+- Deployment-specific Docker networks must separate the reverse proxy,
+  application, database, and monitoring services.
+- The selected reverse proxy must not join the database or monitoring networks.
+- FastAPI connects to PostgreSQL through the application data network.
+- Prometheus scrapes FastAPI through the metrics network.
+- Grafana accesses Prometheus through the monitoring network.
+- Grafana and Prometheus remain private and use controlled
+  Systems Manager port forwarding for administration.
+- No public load balancer or NAT Gateway is required for the initial
+  single-instance architecture unless a later decision justifies it.
+
+The initial EC2 instance will use the existing public subnet.
+Its public IPv4 assignment and address-stability approach must be
+reviewed before provisioning.
+
+The existing Terraform security group has no inbound rules and
+unrestricted outbound IPv4. Do not modify it until the proposed
+ingress rules and outbound dependencies have been reviewed.
+
+The initial deployment uses one EC2 instance in one Availability Zone
+and does not provide high availability.
 
 ### IAM least privilege
 
-- Use separate identities for deployment automation and application runtime.
-- Assign workload-specific IAM roles instead of embedding long-term
-  access keys in containers.
-- Grant the runtime role only the permissions required by the application.
-- Restrict access to only the ReliantOps environment-specific parameters or
-  secrets required by the workload.
-- Restrict KMS decrypt permissions to the required key when a customer-managed
-  key is selected.
-- Avoid wildcard administrative permissions for application workloads.
+The initial EC2 and Docker Compose deployment must distinguish
+the EC2 host identity from the application containers.
 
-The exact IAM roles and policies remain pending the compute and deployment
-model.
+#### EC2 host identity
+
+- Attach an EC2 instance profile with only the permissions required
+  for Systems Manager administration and other explicitly approved
+  host-level functions.
+- Install and maintain SSM Agent and verify the required outbound
+  HTTPS connectivity to regional Systems Manager endpoints.
+- Require IMDSv2 for instance metadata requests as a defense-in-depth
+  measure.
+- Initially target IMDSv2 response hop limit 1, as specified in ADR-005.
+  Do not increase it to 2 to enable application-container metadata access.
+  Verify host-level Systems Manager operation and container isolation
+  independently.
+
+#### Container access to instance metadata
+
+- Standard Docker Compose on EC2 does not provide a separate IAM role
+  for each application container.
+- Do not assume that the EC2 instance profile is an application-specific
+  runtime identity.
+- Application containers must not receive direct access to EC2 instance
+  metadata or host instance-profile credentials by default.
+- Implement a persistent host-level firewall restriction that prevents
+  container network traffic from reaching the EC2 Instance Metadata Service.
+  A Docker `DOCKER-USER` firewall rule or an equivalent reviewed mechanism
+  may be evaluated during deployment implementation.
+- Verify metadata access restrictions from every relevant container
+  and after host or Docker networking restarts.
+- Docker network segmentation and IMDSv2 are additional safeguards;
+  neither should be treated as a replacement for the explicit
+  container-to-metadata access restriction.
+
+#### Deployment automation and future AWS workload access
+
+- Keep deployment automation credentials separate from the EC2 host
+  instance profile.
+- Prefer short-lived, controlled credentials for deployment automation.
+- Do not place long-lived AWS access keys inside application containers.
+- Do not grant application containers AWS API permissions unless a
+  documented application requirement justifies them.
+- If an application component needs AWS services or secrets, define
+  and review its credential-delivery mechanism before enabling access.
+- Evaluate a protected host-side secret retrieval and delivery mechanism
+  or a platform with native per-workload IAM roles, such as ECS task roles,
+  if separate workload identities become necessary.
+- Do not claim per-container IAM isolation while the deployment remains
+  on ordinary EC2 Docker Compose.
+
+Exact host permissions, deployment automation permissions, and any
+future workload credential-delivery design remain pending implementation
+and the Module 7.4.4 deployment requirements review.
+
+### Data handling, storage, and backups
+
+- Use synthetic project data during initial cloud deployment testing.
+- Do not introduce real personal, customer, or confidential data until
+  application authentication and authorization have been reviewed
+  and verified.
+- Encrypt EBS volumes and snapshots.
+- Persist PostgreSQL, Prometheus, Grafana, and selected reverse-proxy
+  state outside disposable container writable layers.
+- Protect the selected reverse proxy's certificates, private keys,
+  configuration, and renewal state.
+- If Caddy is selected, persist `/data` on EBS-backed storage because
+  it contains critical certificate and private-key material.
+- If Caddy is selected, consider persistent `/config` storage to support
+  configuration recovery; it does not replace `/data`.
+- If another reverse proxy is selected, define equivalent persistent
+  storage and protected backup requirements before implementation.
+- Define database backup, snapshot, restoration, and recovery procedures
+  before deployment.
+- Protect secrets, private keys, backups, and logs from unauthorized access.
+- Review application responses, documentation endpoints, metrics,
+  container logs, and backup files for unintended sensitive-data exposure.
+
+Encryption at rest and persistent storage do not replace access controls,
+backup protection, or restoration testing.
 
 ## Rationale
 
 - Separating local environment files reduces unnecessary sharing of
   application and database configuration.
-- Parameter Store and Secrets Manager provide different cost, rotation,
-  and lifecycle trade-offs; the final service will be selected after
-  deployment requirements are known.
-- HTTPS protects client-to-application traffic.
-- Restricting database and API ingress reduces unnecessary network exposure.
-- Runtime IAM roles avoid distributing long-term AWS credentials.
-- Deferring deployment-specific rules avoids creating firewall or IAM
-  permissions before their actual requirements are known.
+- EC2 with Docker Compose reuses the existing ReliantOps implementation.
+- Restricting public ingress to the reverse proxy reduces unnecessary
+  network exposure.
+- Deployment-specific Docker networks limit unnecessary communication
+  between the proxy, application, database, and monitoring services.
+- Systems Manager avoids reliance on publicly exposed SSH.
+- EBS encryption, protected certificate state, and tested backups
+  improve the protection and recoverability of persistent data.
+- The EC2 host instance profile avoids storing long-term AWS credentials
+  for approved host-level operations. It does not provide per-container
+  IAM isolation; application workload access requires a separate design.
+- Deferring secrets-service, KMS, and exact egress choices prevents
+  premature implementation before deployment requirements are known.
 
 ## Consequences
 
 ### Positive
 
 - Establishes a consistent local secrets-handling approach.
-- Documents candidate AWS secrets services and criteria for selecting one.
-- Establishes HTTPS as the requirement for public application access.
-- Defines network boundaries for application and database traffic.
-- Establishes least-privilege IAM as a deployment requirement.
-- Avoids premature exposure of AWS network resources.
+- Aligns application security with the accepted EC2 deployment architecture.
+- Defines public HTTPS ingress and private internal service boundaries.
+- Documents separated Docker network requirements for AWS deployment.
+- Establishes Systems Manager administration and least-privilege IAM
+  as deployment requirements.
+- Requires encryption and protection of persistent data and certificate state.
+- Establishes safeguards for initial deployment data.
 
 ### Trade-offs
 
-- Retrieving secrets from either AWS service requires runtime IAM
-  authorization and AWS integration.
-- TLS implementation depends on the final ingress architecture.
-- Restricting outbound traffic requires understanding deployment
-  dependencies.
-- Separate deployment and runtime identities introduce additional
-  configuration and policy management.
+- A public EC2 instance remains reachable on TCP ports 80 and 443.
+- A single-instance deployment has a single point of failure.
+- EBS volumes and snapshots require encryption, backup, and recovery planning.
+- The selected reverse proxy's certificate, private-key, and required
+  configuration state must persist across container replacement
+  and instance recovery.
+- Session Manager requires instance IAM configuration, SSM Agent,
+  and outbound endpoint connectivity.
+- Unrestricted outbound IPv4 remains a security limitation until reviewed.
+- Retrieving secrets from either candidate AWS service requires an
+  approved AWS identity and a reviewed credential-delivery integration;
+  ordinary Docker Compose does not provide per-container IAM roles.
+- TLS implementation depends on the selected reverse proxy and
+  verified certificate strategy.
+- Deployment automation, EC2 host, and any future workload identities
+  require separately scoped permissions and policy management.
 
 ## Implementation Status
 
@@ -220,22 +328,59 @@ model.
 - PostgreSQL receives its initialization variables through `.env.docker`.
 - PostgreSQL does not receive the API's `DATABASE_URL`.
 - Real environment files are excluded from Git; `.env.example` is a
-  placeholder-only template that is permitted in Git.
+  placeholder-only template permitted in Git.
 - Environment files are excluded from the Docker build context.
 - API-to-database connectivity was verified.
 - API health endpoint returned HTTP 200.
 - Compose services were verified running and healthy where applicable.
 
+### Accepted architecture and network decisions
+
+- ADR-004 selects one EC2 instance running Docker Compose.
+- ADR-005 establishes the initial network and access boundaries.
+- Public ingress is limited by design to reverse-proxy TCP ports 80 and 443.
+- API, database, and monitoring services are not intended for direct
+  public access.
+- Deployment-specific Docker network segmentation is required.
+- Systems Manager is the preferred EC2 administration mechanism.
+- Cost and private-data safeguards are documented.
+
 ### Pending AWS implementation
 
-- AWS secrets-service resources and encryption configuration (service selection deferred to Module 7.4.4).
-- Runtime IAM role and least-privilege policy.
-- Deployment automation IAM permissions.
-- TLS certificate and HTTPS ingress.
-- Compute and application security-group attachment.
-- Database network access restrictions.
-- Administrative access configuration.
-- Outbound traffic review and restrictions.
+- EC2 instance, host-level instance profile, SSM Agent, and minimum
+  required Systems Manager permissions.
+- Require IMDSv2 and explicitly configure the initial deployment's
+  PUT-response hop limit to 1, consistent with ADR-005.
+- Implement a persistent host-level restriction blocking application-container
+  access to the EC2 Instance Metadata Service.
+- Verification of metadata-access restrictions from every relevant
+  container, including after host or Docker networking restarts.
+- Verify application containers do not use privileged mode, host networking,
+  host PID namespaces, unnecessary Linux capabilities, or Docker socket access.
+- Document and separately test any approved exception and its IMDS protection.
+- Separate deployment automation credentials from the EC2 host identity.
+- Any justified application workload AWS permissions and credential-delivery
+  mechanism, designed and reviewed before access is enabled. Ordinary
+  Docker Compose does not provide per-container IAM roles.
+- Public IPv4 assignment and address-stability strategy.
+- TCP 80 and 443 inbound security-group rules.
+- Pinned reverse-proxy version and HTTPS configuration.
+- Domain-based or IP-based certificate issuance and staging validation.
+- Deployment-specific Docker networks and connectivity tests.
+- Private monitoring access through Systems Manager port forwarding.
+- Encrypted EBS volumes and snapshots.
+- Persistent certificate and private-key storage for the selected
+  reverse proxy. If Caddy is selected, persist `/data` and assess
+  `/config` persistence as specified in ADR-005.
+- Database backup, restoration, and recovery verification.
+- Outbound traffic review and least-privilege egress policy.
+- AWS secrets-service and KMS selection after Module 7.4.4 requirements
+  are established.
+
+The accepted ADRs describe architecture and requirements; they do not
+mean that AWS resources or controls have been implemented.
+
+No AWS application compute or deployment resources have been provisioned.
 
 ## Future Considerations
 

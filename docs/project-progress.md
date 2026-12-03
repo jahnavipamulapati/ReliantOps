@@ -1,6 +1,6 @@
 # ReliantOps — Master Project Progress
 
-Last updated: 2026-12-01
+Last updated: 2026-12-03
 
 ## 1. Project Objective
 
@@ -50,9 +50,9 @@ Revalidate test count and coverage before using them in a resume.
 
 | Checkpoint | Topic | Status |
 |---|---|---|
-| 7.4.1 | Target architecture | Previously covered; documentation verification pending |
-| 7.4.2 | Network and access design | Previously covered; documentation verification pending |
-| 7.4.3 | Security design | In progress |
+| 7.4.1 | Target architecture | Accepted and documented in ADR-004 |
+| 7.4.2 | Network and access design | Accepted and documented in ADR-005 |
+| 7.4.3 | Security design | Accepted; final documentation commit pending |
 | 7.4.4 | Deployment requirements | Pending |
 | 7.4.5 | Readiness gap assessment | Pending |
 | 7.4.6 | Deployment decision | Pending |
@@ -60,6 +60,15 @@ Revalidate test count and coverage before using them in a resume.
 This is the original checkpoint sequence. Preserve it.
 
 ## 5. Current Checkpoint — 7.4.3 Security Design
+
+### Architecture decision status
+
+- Module 7.4.1: Accepted in `ADR-004-aws-deployment-architecture.md`.
+- Module 7.4.2: Accepted in `ADR-005-network-and-access-design.md`.
+- Module 7.4.3: Security baseline Accepted in `ADR-003-security-design.md`; deployment-dependent implementation remains pending.
+
+The initial AWS deployment direction is one EC2 instance running Docker Compose.
+No AWS application resources have been provisioned.
 
 ### Verified local configuration
 
@@ -92,34 +101,93 @@ Existing Terraform foundation:
 No Terraform IAM role, Parameter Store, Secrets Manager, TLS certificate,
 load balancer, private subnet, or NAT Gateway was found.
 
-### Security design proposals
+### Accepted architecture and network boundaries
 
-Documented in `docs/decisions/ADR-003-security-design.md`:
-- Parameter Store SecureString and Secrets Manager evaluated as candidates.
-- No AWS secrets service has been selected or implemented.
-- Final selection is deferred until Module 7.4.4 confirms deployment and credential requirements.
-- Runtime IAM roles and least-privilege access.
-- HTTPS for public endpoints.
-- No public access to API port 8000 or database port 5432.
-- Review outbound access after deployment dependencies are known.
-- KMS key choice remains pending.
+Documented in ADR-004 and ADR-005:
 
-These are design requirements and proposals, not implemented AWS controls.
+- Initial deployment uses one EC2 instance running Docker Compose.
+- Public application ingress goes through a reverse proxy on TCP 80 and 443.
+- SSH 22, API 8000, PostgreSQL 5432, Grafana 3000, and Prometheus 9090
+  must not be directly exposed to the public internet.
+- AWS deployment requires separate `edge`, `app_data`, `metrics_scrape`,
+  and `monitoring_ui` Docker networks.
+- Systems Manager Session Manager is the preferred administration method.
+- The EC2 instance profile is a host-level identity; ordinary Docker Compose does not provide separate IAM roles for individual containers.
+- Application containers must be blocked from EC2 metadata and host instance-profile credentials by a persistent host-level control. IMDSv2 is defense in depth, not the isolation control itself.
+- Initial deployment application containers must not use privileged mode,
+  host networking, host PID namespaces, unnecessary Linux capabilities,
+  or Docker socket access.
+- Any exception requires documented security review and separate IMDS
+  protection verification.
+- Caddy is the preferred reverse-proxy candidate; version and certificate
+  strategy remain implementation choices.
+- Persistent EBS-backed storage, encryption, and backup/recovery are required.
+- Cost review and explicit approval are required before AWS provisioning.
+- Synthetic data is required until application access controls are verified.
 
+These are accepted design requirements, not implemented AWS controls.
 
-### Remaining 7.4.3 work
+### Remaining security design decisions
 
-1. Recover and document the target architecture and network/access decisions from 7.4.1–7.4.2 so the security design can be reconciled with them.
-2. Reconcile TLS termination, public ingress, and internal application/database traffic with that architecture.
-3. Keep the AWS secrets-service and KMS selection deferred until Module 7.4.4 establishes credential lifecycle, rotation, audit, and cost requirements.
-4. Document that exact outbound firewall rules and IAM policies depend on the selected compute platform and its dependencies.
-5. Run final formatting, whitespace, configuration, runtime, and Git diff checks after all documentation changes.
-6. Complete the remaining 7.4.3 design work and update this tracker before moving to the next checkpoint.
+Documented in ADR-003:
 
-ADR-003 has been reviewed and remains Proposed because the deployment-dependent security design details are not yet finalized. The local secrets separation and its verification are complete. The six-file documentation and configuration batch was committed as `34a367d`.
+- Parameter Store `SecureString` and Secrets Manager remain candidates.
+- Secrets-service and KMS selection are deferred until Module 7.4.4.
+- Exact host-level IAM policy, deployment automation identity, and any justified workload credential-delivery mechanism remain to be defined. Ordinary Docker Compose does not provide per-container IAM roles.
+- Explicitly configure the IMDSv2 PUT-response hop limit to 1 for
+  the initial deployment. Select and test the host firewall mechanism,
+  IPv6 metadata endpoint policy, and container-mode restrictions.
+- Outbound IPv4 is currently unrestricted in Terraform and must be reviewed.
+- Certificate issuance, renewal, backup, and private-key protection require
+  implementation and testing.
 
-Do not add AWS firewall rules or create AWS resources prematurely.
+ADR-003 is Accepted as the baseline security design. Deployment-dependent controls remain unimplemented; no AWS security controls have been deployed.
 
+### 7.4.3 Security Design — Exit Criteria and Closure Actions
+
+#### Security design documented
+
+- ADR-004: Accepted single-EC2 Docker Compose target architecture.
+- ADR-005: Accepted network and access boundaries.
+- ADR-003: Updated security design covering local secrets, AWS secrets
+  options, TLS, network boundaries, host IAM, container isolation,
+  IMDSv2, storage, backups, and private-data safeguards.
+- EC2 host identity is distinguished from application-container access.
+- Initial deployment IMDSv2 response hop limit is specified as 1.
+- Persistent host-level metadata-access restrictions and container
+  execution restrictions are documented.
+- Reverse-proxy selection remains open; Caddy is preferred but conditional.
+- Cost approval, synthetic-data, encryption, and recovery safeguards
+  are documented.
+
+These are design decisions and requirements, not implemented AWS controls.
+
+#### Intentionally deferred to Module 7.4.4 and later
+
+- Final AWS secrets service and KMS selection.
+- Exact host and deployment automation IAM policies.
+- Any justified application workload credential-delivery mechanism.
+- Exact outbound firewall rules after dependency validation.
+- Final reverse-proxy and certificate strategy.
+- Certificate issuance, renewal, and staging validation.
+- Itemized deployment cost estimate before any AWS provisioning.
+
+#### Remaining 7.4.3 closure actions
+
+1. Complete the final cross-ADR and Git diff review, including the two new ADR files.
+2. Verify that the evidence log and progress tracker accurately describe the design work.
+3. Confirm ADR-003's Accepted status is reflected consistently in the decision records and trackers.
+4. Recheck formatting, references, Git status, and the complete documentation change set.
+5. Stage only the five reviewed documentation files and inspect the staged diff.
+6. Commit the reviewed documentation.
+7. Close Module 7.4.3 and proceed to Module 7.4.4 only after these closure actions are complete.
+
+ADR-003, ADR-004, and ADR-005 are Accepted. Their approval covers
+the documented design, not AWS implementation or expenditure.
+No AWS application compute or security controls have been provisioned.
+
+Do not provision AWS resources or modify Terraform security rules
+without an itemized cost review and explicit approval.
 
 ## 6. Future Modules
 
@@ -166,21 +234,38 @@ The commit includes six files:
 
 The commit is on the local `main` branch and has not been pushed to GitHub.
 
-The working tree was verified clean immediately after this commit.
-Always run `git status --short` before resuming work.
+The clean working-tree statement above describes the state immediately
+after commit `34a367d`; it is historical, not the current repository state.
+
+Current staged documentation changes:
+- Staged modification: `docs/decisions/ADR-003-security-design.md`
+- Staged addition: `docs/decisions/ADR-004-aws-deployment-architecture.md`
+- Staged addition: `docs/decisions/ADR-005-network-and-access-design.md`
+- Staged modification: `docs/project-progress.md`
+- Staged modification: `docs/metrics-and-evidence.md`
+
+No application code, Docker Compose configuration, or Terraform files are
+included in this current documentation change set. No AWS resources have
+been provisioned. Check `git status --short` before staging or committing.
 
 
 ## 9. Exact Next Actions
 
 Resume in this order:
 
-1. Check the current Git status.
-2. Recover the original 7.4.1 target architecture and 7.4.2 network/access decisions from the earlier project work or supporting notes. Do not invent missing decisions.
-3. Reconcile ADR-003 TLS termination, ingress, internal traffic, firewall, and IAM requirements with those decisions.
-4. Keep AWS secrets-service and KMS selection deferred until 7.4.4 establishes deployment, credential lifecycle, rotation, audit, and cost requirements.
-5. Finalize the security design requirements and update ADR-003 and this tracker. Keep ADR-003 Proposed until its design dependencies are resolved.
-6. Complete the remaining 7.4.3 exit criteria, then continue 7.4.4, 7.4.5, and 7.4.6 in their original order.
+1. Inspect the complete staged diff for all five documentation files.
+2. Confirm the staged change set contains only the intended documentation files.
+3. Run the final staged whitespace and status checks.
+4. Commit the reviewed architecture and security documentation.
+5. Verify the resulting commit, its file summary, and repository status.
+6. Update the tracker to record Module 7.4.3 closure and identify
+   Module 7.4.4 as the next checkpoint.
 
+Do not push to GitHub unless explicitly requested.
+
+Keep AWS secrets-service and KMS selection deferred until Module 7.4.4.
+Do not provision AWS resources or change Terraform security rules without
+an itemized cost review and explicit approval.
 ## 10. New-Chat Handover
 
 At the beginning of every new ReliantOps chat:

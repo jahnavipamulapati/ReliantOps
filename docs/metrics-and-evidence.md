@@ -294,6 +294,15 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-01 / Module 7.4.3 | Verified real environment files are excluded from Git and Docker build context; `.env.example` is allowed by Git |
 | 2026-12-01 / Module 7.4.3 | Updated README environment instructions and added placeholder-only `.env.example` |
 | 2026-12-01 / Module 7.4.3 | Drafted ADR-003 security design; AWS secrets, TLS, firewall and IAM implementation remain pending |
+| 2026-12-02 / Module 7.4.1 | Accepted and documented the initial single-EC2 Docker Compose deployment architecture in ADR-004; no AWS compute provisioned |
+| 2026-12-02 / Module 7.4.2 | Accepted and documented network and access boundaries in ADR-005; no AWS security-group rules changed |
+| 2026-12-02 / Module 7.4.2 | Documented AWS deployment network segmentation, Session Manager access, persistent storage, encryption, and backup requirements; not implemented |
+| 2026-12-02 / Module 7.4.3 | Aligned ADR-003 security design with ADR-004 and ADR-005; AWS security implementation remains pending |
+| 2026-12-03 / Module 7.4.3 | Refined ADR-003, ADR-004, and ADR-005 to distinguish EC2 host IAM identity from Docker Compose containers and document IMDSv2 and metadata-access restrictions; not implemented |
+| 2026-12-03 / Module 7.4.3 | Aligned HTTPS design wording across ADR-004 and ADR-005 to allow a public DNS name or supported IP-address certificate strategy; issuance and renewal validation remain pending |
+| 2026-12-03 / Module 7.4.3 | Documented application-container execution restrictions across ADR-003, ADR-004, and ADR-005, including privileged mode, host namespaces, Linux capabilities, and Docker socket access; not implemented |
+| 2026-12-03 / Module 7.4.3 | Kept reverse-proxy selection open and made Caddy-specific certificate, storage, and renewal requirements conditional; equivalent safeguards required for any selected proxy; not implemented |
+| 2026-12-03 / Module 7.4.3 | Approved and marked ADR-003 Accepted as the baseline security design; deployment-dependent implementation, secrets/KMS selection, exact IAM policies, egress rules, and certificate validation remain pending |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
