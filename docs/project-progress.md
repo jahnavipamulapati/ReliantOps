@@ -52,14 +52,14 @@ Revalidate test count and coverage before using them in a resume.
 |---|---|---|
 | 7.4.1 | Target architecture | Accepted and documented in ADR-004 |
 | 7.4.2 | Network and access design | Accepted and documented in ADR-005 |
-| 7.4.3 | Security design | Accepted; final documentation commit pending |
+| 7.4.3 | Security design | Completed; accepted and committed as fb72c9a |
 | 7.4.4 | Deployment requirements | Pending |
 | 7.4.5 | Readiness gap assessment | Pending |
 | 7.4.6 | Deployment decision | Pending |
 
 This is the original checkpoint sequence. Preserve it.
 
-## 5. Current Checkpoint — 7.4.3 Security Design
+## 5. Latest Completed Checkpoint — 7.4.3 Security Design
 
 ### Architecture decision status
 
@@ -127,7 +127,7 @@ Documented in ADR-004 and ADR-005:
 
 These are accepted design requirements, not implemented AWS controls.
 
-### Remaining security design decisions
+### Deployment-dependent security decisions deferred to Module 7.4.4
 
 Documented in ADR-003:
 
@@ -143,51 +143,35 @@ Documented in ADR-003:
 
 ADR-003 is Accepted as the baseline security design. Deployment-dependent controls remain unimplemented; no AWS security controls have been deployed.
 
-### 7.4.3 Security Design — Exit Criteria and Closure Actions
+### 7.4.3 Security Design — Completion Record
 
-#### Security design documented
+**Completed: 2026-12-03**
 
-- ADR-004: Accepted single-EC2 Docker Compose target architecture.
-- ADR-005: Accepted network and access boundaries.
-- ADR-003: Updated security design covering local secrets, AWS secrets
-  options, TLS, network boundaries, host IAM, container isolation,
-  IMDSv2, storage, backups, and private-data safeguards.
-- EC2 host identity is distinguished from application-container access.
-- Initial deployment IMDSv2 response hop limit is specified as 1.
-- Persistent host-level metadata-access restrictions and container
-  execution restrictions are documented.
-- Reverse-proxy selection remains open; Caddy is preferred but conditional.
-- Cost approval, synthetic-data, encryption, and recovery safeguards
-  are documented.
+- ADR-003: Security Design — Accepted.
+- ADR-004: AWS Target Deployment Architecture — Accepted.
+- ADR-005: AWS Network and Access Design — Accepted.
+- Cross-ADR consistency review completed.
+- Security, IAM, IMDSv2, container execution, network, TLS,
+  storage, backup, and private-data requirements documented.
+- Progress and evidence trackers updated.
+- Five-file documentation set committed as `fb72c9a`.
 
-These are design decisions and requirements, not implemented AWS controls.
+These are accepted design decisions, not implemented AWS controls.
 
 #### Intentionally deferred to Module 7.4.4 and later
 
 - Final AWS secrets service and KMS selection.
-- Exact host and deployment automation IAM policies.
+- Exact EC2 host and deployment automation IAM policies.
 - Any justified application workload credential-delivery mechanism.
-- Exact outbound firewall rules after dependency validation.
+- Outbound firewall rules after dependency validation.
 - Final reverse-proxy and certificate strategy.
 - Certificate issuance, renewal, and staging validation.
-- Itemized deployment cost estimate before any AWS provisioning.
+- Deployment cost assessment and readiness decision.
 
-#### Remaining 7.4.3 closure actions
-
-1. Complete the final cross-ADR and Git diff review, including the two new ADR files.
-2. Verify that the evidence log and progress tracker accurately describe the design work.
-3. Confirm ADR-003's Accepted status is reflected consistently in the decision records and trackers.
-4. Recheck formatting, references, Git status, and the complete documentation change set.
-5. Stage only the five reviewed documentation files and inspect the staged diff.
-6. Commit the reviewed documentation.
-7. Close Module 7.4.3 and proceed to Module 7.4.4 only after these closure actions are complete.
-
-ADR-003, ADR-004, and ADR-005 are Accepted. Their approval covers
-the documented design, not AWS implementation or expenditure.
 No AWS application compute or security controls have been provisioned.
+No AWS expenditure is authorized by the architecture approvals.
 
-Do not provision AWS resources or modify Terraform security rules
-without an itemized cost review and explicit approval.
+**Next checkpoint: Module 7.4.4 — Deployment Requirements.**
 
 ## 6. Future Modules
 
@@ -218,54 +202,54 @@ these activities.
 Main stack: Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic,
 Docker, Docker Compose, Prometheus, Grafana, Terraform, GitHub Actions.
 
-## 8. Security Work Commit and Repository State
+## 8. Documentation Commit and Repository State
 
-**Six-file security work commit:** `34a367d`
+**Latest architecture and security documentation commit:** `fb72c9a`
 
-**Commit message:** `Separate container secrets and document security design`
+**Commit message:** `docs: finalize AWS architecture and security decisions`
 
-The commit includes six files:
-- `.env.example`
-- `README.md`
-- `compose.yaml`
+The commit contains five files:
 - `docs/decisions/ADR-003-security-design.md`
+- `docs/decisions/ADR-004-aws-deployment-architecture.md`
+- `docs/decisions/ADR-005-network-and-access-design.md`
 - `docs/metrics-and-evidence.md`
 - `docs/project-progress.md`
 
-The commit is on the local `main` branch and has not been pushed to GitHub.
+Immediately after commit `fb72c9a`, the working tree was verified clean.
 
-The clean working-tree statement above describes the state immediately
-after commit `34a367d`; it is historical, not the current repository state.
+Immediately after commit `fb72c9a`, the local `main` branch was 3 commits ahead of `origin/main`.
+The commit has not been pushed to GitHub. Do not push unless explicitly requested.
 
-Current staged documentation changes:
-- Staged modification: `docs/decisions/ADR-003-security-design.md`
-- Staged addition: `docs/decisions/ADR-004-aws-deployment-architecture.md`
-- Staged addition: `docs/decisions/ADR-005-network-and-access-design.md`
-- Staged modification: `docs/project-progress.md`
-- Staged modification: `docs/metrics-and-evidence.md`
-
-No application code, Docker Compose configuration, or Terraform files are
-included in this current documentation change set. No AWS resources have
-been provisioned. Check `git status --short` before staging or committing.
-
+No application code, Docker Compose configuration, or Terraform files
+were included in this documentation commit. No AWS resources were provisioned.
 
 ## 9. Exact Next Actions
 
-Resume in this order:
+Resume at Module 7.4.4 — Deployment Requirements.
 
-1. Inspect the complete staged diff for all five documentation files.
-2. Confirm the staged change set contains only the intended documentation files.
-3. Run the final staged whitespace and status checks.
-4. Commit the reviewed architecture and security documentation.
-5. Verify the resulting commit, its file summary, and repository status.
-6. Update the tracker to record Module 7.4.3 closure and identify
-   Module 7.4.4 as the next checkpoint.
+1. Read this tracker, `docs/metrics-and-evidence.md`, and ADR-003,
+   ADR-004, and ADR-005. Check Git status before continuing.
+2. Assess the compute, operating-system, database-hosting, storage,
+   networking, and deployment requirements for the accepted EC2 design.
+3. Define the required host-level Systems Manager permissions and
+   deployment automation identity.
+4. Evaluate secrets-service, KMS, credential-delivery, and audit needs.
+5. Identify outbound dependencies for system updates, image pulls,
+   Systems Manager, certificate renewal, and application operation.
+6. Evaluate reverse-proxy and public certificate options, including
+   renewal and staging-test requirements.
+7. Prepare an itemized cost estimate covering EC2, EBS, snapshots,
+   public IPv4, data transfer, DNS/domain, and supporting services.
+8. Assess whether the deployment can meet the agreed cost constraint.
+   If acceptable zero out-of-pocket deployment cannot be established,
+   continue local development without provisioning AWS resources.
+9. Complete a deployment-readiness assessment and document the decision.
 
-Do not push to GitHub unless explicitly requested.
+Do not provision AWS resources, incur expenditure, or modify Terraform
+security rules without an itemized cost review and explicit approval.
 
-Keep AWS secrets-service and KMS selection deferred until Module 7.4.4.
-Do not provision AWS resources or change Terraform security rules without
-an itemized cost review and explicit approval.
+Do not push local commits to GitHub unless explicitly requested.
+
 ## 10. New-Chat Handover
 
 At the beginning of every new ReliantOps chat:

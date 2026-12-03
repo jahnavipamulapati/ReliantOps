@@ -303,6 +303,7 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-03 / Module 7.4.3 | Documented application-container execution restrictions across ADR-003, ADR-004, and ADR-005, including privileged mode, host namespaces, Linux capabilities, and Docker socket access; not implemented |
 | 2026-12-03 / Module 7.4.3 | Kept reverse-proxy selection open and made Caddy-specific certificate, storage, and renewal requirements conditional; equivalent safeguards required for any selected proxy; not implemented |
 | 2026-12-03 / Module 7.4.3 | Approved and marked ADR-003 Accepted as the baseline security design; deployment-dependent implementation, secrets/KMS selection, exact IAM policies, egress rules, and certificate validation remain pending |
+| 2026-12-03 / Module 7.4.3 | Completed and committed the accepted baseline security design and ADR-003/004/005 in `fb72c9a`; AWS deployment and security controls remain pending |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
