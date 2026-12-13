@@ -45,6 +45,65 @@ reconstructed at the end.
 
 > Recheck test count and coverage before using them in a resume or public portfolio.
 
+### Local Environment and Resource Observations — 2026-12-06
+
+These are point-in-time observations from the local WSL2 environment. They
+are not load-test results, sustained resource measurements, capacity
+benchmarks, or AWS instance-sizing evidence.
+
+| Resource | Observed value | Context |
+|---|---:|---|
+| WSL CPU | 4 vCPU | Local WSL2 environment |
+| WSL memory | 3.7 GiB total; 2.7 GiB available | Point-in-time observation |
+| WSL swap | 1.0 GiB total; 0 used | Point-in-time observation |
+| WSL root filesystem | 953 GB available | `df -h /` |
+| Windows D: filesystem | 164 GB available | `df -h /mnt/d` |
+| Docker named volumes | 513.47 MB | Docker volume usage snapshot |
+| PostgreSQL data directory | 70 MB | Local directory size |
+| Prometheus data directory | 2.4 MB | Local directory size |
+| Grafana data directory | 422 MB | Local directory size |
+| Grafana plugins directory | 420.4 MB | Local directory size |
+| Docker build cache | 759.7 MB | Docker system disk-usage snapshot |
+
+#### Container Resource Snapshot
+
+Single `docker stats --no-stream` observation:
+
+| Container | Memory usage | CPU usage |
+|---|---:|---:|
+| PostgreSQL | 43.24 MiB | 8.72% |
+| API | 81.64 MiB | 0.26% |
+| Prometheus | 29.91 MiB | 0.65% |
+| Grafana | 289.7 MiB | 2.78% |
+| **Combined memory** | **444.49 MiB** | — |
+
+This is one observational snapshot, not a load test or sustained measurement.
+CPU usage is instantaneous and workload-dependent. These values must not be
+used as production capacity or AWS instance-sizing claims.
+
+#### Grafana Plugin Disk Usage
+
+| Plugin | Disk usage |
+|---|---:|
+| CloudWatch | 95.4 MB |
+| Prometheus | 55.3 MB |
+| Tempo | 45.8 MB |
+| Loki | 41.5 MB |
+| MSSQL | 37.2 MB |
+| grafana-pyroscope-datasource | 32.5 MB |
+| MySQL | 31.9 MB |
+| OpenTSDB | 28.4 MB |
+| grafana-lokiexplore-app | 18.8 MB |
+| grafana-pyroscope-app | 11.7 MB |
+| grafana-exploretraces-app | 9.8 MB |
+| grafana-metricsdrilldown-app | 9.6 MB |
+| grafana-advisor-app | 2.4 MB |
+| **Total** | **420.4 MB** |
+
+Plugin presence does not establish that a plugin is actively used. The
+provisioning directory contained a Prometheus datasource configuration;
+this does not rule out datasources created manually in Grafana.
+
 ## 4. Module-by-Module Tracking
 
 ### Modules 1–3: Foundation, API, Database and Containers
@@ -112,6 +171,17 @@ reconstructed at the end.
 | Actual API-down detection time | Not systematically measured |
 | High 5xx / latency detection time | Not measured live |
 | Alert false-positive rate | Not measured |
+
+### Module 7.4: AWS Deployment Architecture and Readiness
+
+| Checkpoint | Outcome | Current status |
+|---|---|---|
+| 7.4.1 — Target architecture | Single-EC2 Docker Compose architecture accepted and documented | Accepted and documented |
+| 7.4.2 — Network and access design | Network boundaries and access requirements documented | Accepted and documented; implementation pending |
+| 7.4.3 — Security design | Baseline security design accepted in ADR-003 | Accepted; deployment controls pending |
+| 7.4.4 — Deployment requirements | Compute, storage, networking, IAM, secrets, TLS, monitoring, backup, and outbound requirements reviewed | Completed — requirements review and documentation only |
+| 7.4.5 — Readiness gap assessment | Compare requirements with implementation and record evidence-based gaps | Completed — assessment documented; AWS inventory limitations recorded |
+| 7.4.6 — Deployment decision | Review readiness, risks, budget, and AWS cost evidence | Completed — remain local; AWS deployment deferred under the ₹0 budget |
 
 ## 5. Future Measurement Roadmap
 
@@ -286,6 +356,8 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | Module 6.11 | Live API-down alert lifecycle verified: target down, pending, firing, recovery, alert inactive |
 | Module 6.11 | High 5xx and high-latency alerts retained as simulation-validated; live firing/recovery not performed |
 | Module 6.11 | Final stack verification: four containers running; API and DB healthy; Prometheus target up; Grafana healthy |
+| 2026-12-11 | Recovered the original Prometheus container after an OCI bind-mount startup failure; readiness returned HTTP 200, the API target was up, and all three alert rules loaded |
+| 2026-12-11 | Isolated high-5xx experiment generated 119 HTTP 503 responses in 60.1 seconds and reached alert pending state; WSL restart interrupted the experiment before firing and recovery could be verified |
 | Module 6.11 | Grafana dashboard API verified; 7 provisioned panels confirmed |
 | 2026-12-01 / Module 7.4.3 | Separated API and PostgreSQL Compose configuration using `.env.api` and `.env.docker` |
 | 2026-12-01 / Module 7.4.3 | Verified API container receives `DATABASE_URL` and PostgreSQL container does not |
@@ -304,6 +376,9 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-03 / Module 7.4.3 | Kept reverse-proxy selection open and made Caddy-specific certificate, storage, and renewal requirements conditional; equivalent safeguards required for any selected proxy; not implemented |
 | 2026-12-03 / Module 7.4.3 | Approved and marked ADR-003 Accepted as the baseline security design; deployment-dependent implementation, secrets/KMS selection, exact IAM policies, egress rules, and certificate validation remain pending |
 | 2026-12-03 / Module 7.4.3 | Completed and committed the accepted baseline security design and ADR-003/004/005 in `fb72c9a`; AWS deployment and security controls remain pending |
+| 2026-12-06 / Module 7.4.4 | Reviewed deployment requirements for compute, operating system, storage, networking, IAM/SSM, secrets/KMS, proxy/TLS, monitoring, backup/recovery, and outbound dependencies; documentation only |
+| 2026-12-06 / Module 7.4.4 | Recorded local WSL2, filesystem, Docker volume, build-cache, container resource, and Grafana plugin observations; not AWS sizing evidence |
+| 2026-12-06 / Module 7.4.4 | No Terraform, Compose, AWS infrastructure, or security-group changes; no AWS resources provisioned and no AWS expenditure incurred |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
@@ -319,3 +394,346 @@ At the completion of each module or meaningful experiment:
 7. Identify future improvement ideas separately from completed work.
 
 This tracker is a living document and will evolve with ReliantOps.
+
+## 11. Module 7.4.5 — AWS Deployment Readiness Gap Assessment
+
+**Assessment date:** 2026-12-09
+**Scope:** Read-only review of the local application, Docker Compose configuration,
+Terraform source/state, and accessible AWS networking configuration.
+
+This assessment compares the accepted deployment requirements with the
+implementation and evidence available at the time of review. A design decision
+or documented requirement is not treated as an implemented control.
+
+### 11.1 Readiness Summary
+
+| Area | Verified evidence | Assessment |
+|---|---|---|
+| Application and database | FastAPI application, PostgreSQL, migrations, and Docker Compose services operate locally | Implemented locally; AWS deployment pending |
+| API container identity | Image configured as `appuser`; runtime UID/GID 999 verified; health endpoint and database connectivity succeeded | Non-root execution verified; further container hardening pending |
+| Automated tests | Latest observed run: 18 tests passed, 99.29% coverage | Local test evidence; revalidate before external claims |
+| Terraform networking | Seven networking resources tracked in Terraform state | Network foundation implemented; deployment infrastructure incomplete |
+| VPC and subnet | ReliantOps VPC `10.20.0.0/16`; subnet `10.20.1.0/24` in `eu-north-1a` | Existing AWS resources verified |
+| Internet gateway and route | Internet gateway attached; public route table associated with subnet and has an active default route to the gateway | Network path configured; instance-level connectivity not verified |
+| Security group | No inbound rules; unrestricted IPv4 egress rule | Inbound access is currently closed at this security group; least-privilege egress remains a gap |
+| Network ACL | Default network ACL allows all inbound and outbound traffic before its default deny rule | Permissive; subnet-level filtering is not hardened |
+| EC2 compute and EBS | No EC2, EBS, or instance-profile resources in the inspected Terraform state/source | Not defined in the inspected Terraform deployment configuration; AWS inventory is incomplete |
+| IAM and Systems Manager | Required deployment permissions and instance access configuration not verified | Pending |
+| Secrets and KMS | Local environment-file configuration exists; AWS secret-delivery and KMS design remains unselected | AWS implementation pending |
+| Reverse proxy and TLS | No deployed reverse proxy or public TLS configuration verified | Pending |
+| Monitoring | Prometheus/Grafana and API alerts work locally; dashboard has seven panels | Partial; host, container, disk, and database monitoring gaps remain |
+| Backup and recovery | PostgreSQL custom-format dump restored successfully into a temporary test database | Logical backup/restore test passed; automation and off-host recovery remain pending |
+| Cost and deployment decision | No itemized deployment cost review completed in this checkpoint | Deferred to Module 7.4.6 |
+
+### 11.2 AWS Network Evidence
+
+The following ReliantOps network resources were observed in `eu-north-1`:
+
+- VPC: `vpc-096fe386ad83bac73`, CIDR `10.20.0.0/16`.
+- Subnet: `subnet-0ac4f664e746d9e0f`, CIDR `10.20.1.0/24`,
+  availability zone `eu-north-1a`.
+- Internet gateway: `igw-05b63d242eca2c234`, attached to the ReliantOps VPC.
+- Route table: `rtb-0fab50f01797c96f6`, associated with the subnet,
+  with an active `0.0.0.0/0` route to the internet gateway.
+- VPC DNS support and DNS hostnames are enabled.
+- The subnet has `MapPublicIpOnLaunch=false`.
+- The ReliantOps security group has no inbound rules and permits all
+  IPv4 egress.
+- The associated default network ACL permits all inbound and outbound
+  traffic in its allow rules.
+
+The route table and internet gateway do not, by themselves, establish that
+a future instance will have working internet connectivity. Public IPv4
+assignment, host configuration, security controls, and outbound connectivity
+still require implementation and testing.
+
+### 11.3 Terraform and AWS Inventory Limitations
+
+The inspected Terraform state contains seven resources, all related to
+networking: VPC, subnet, internet gateway, route table, route-table
+association, security group, and security-group egress rule.
+
+A search of the inspected development Terraform source found no definitions
+for EC2 instances, EBS volumes, IAM instance profiles, instance metadata
+options, public-IP association, or user data.
+
+This describes the inspected Terraform state and source only. It does not
+prove that no separately created AWS resources exist.
+
+The following AWS inventory or configuration checks were denied by the
+current IAM identity:
+
+- `ec2:DescribeInstances`
+- `ec2:DescribeVolumes`
+- `ssm:DescribeInstanceInformation`
+- `ec2:DescribeAddresses`
+- `iam:GetUser`
+- `ec2:GetEbsEncryptionByDefault`
+- `ssm:GetServiceSetting`
+
+Consequently, EC2 instance inventory, EBS volume inventory, Elastic IP
+inventory, SSM managed-instance status, EBS encryption-by-default status,
+and the SSM activation-tier setting remain unverified. These are access
+limitations, not evidence that the corresponding resources or settings
+are absent or disabled.
+
+### 11.4 Local Application and Container Evidence
+
+The API image was rebuilt after adding a non-root application user.
+The image configuration reported `appuser`, and a temporary test container
+reported UID/GID 999. The temporary container started successfully,
+returned a healthy `/health` response, and connected to PostgreSQL using
+the configured application database connection.
+
+The existing Compose API service was not replaced during this test.
+
+The current Compose configuration retains useful local safeguards:
+loopback-only host bindings for the API, Prometheus, and Grafana; no
+published PostgreSQL host port; named data volumes; health checks for
+the API and database; read-only mounts for monitoring and dashboard
+configuration; and restart policies.
+
+Remaining container and deployment gaps include:
+
+- No explicit read-only container root filesystem.
+- No explicit capability dropping or additional security options.
+- No CPU, memory, or PID resource limits.
+- No explicit Compose network segmentation for the planned service boundaries.
+- Mutable image tags remain for Prometheus, Grafana, and PostgreSQL.
+- No reverse proxy or TLS termination in the current Compose deployment.
+
+The API non-root test does not establish that every service runs as a
+non-root user or that the full deployment has been hardened.
+
+### 11.5 Monitoring and Alerting Gaps
+
+Prometheus and Grafana operate locally. The API-down alert was verified
+through a down, pending, firing, and recovery sequence. Alert rules for
+high 5xx responses and high latency passed validation and simulation.
+
+The following remain unverified or incomplete:
+
+- Live firing and recovery tests for high-5xx and high-latency conditions.
+- Alertmanager configuration and notification delivery.
+- Host CPU, memory, filesystem, and disk-capacity monitoring.
+- Container resource monitoring.
+- PostgreSQL health, performance, and capacity monitoring.
+- Production alert thresholds and measured detection/recovery objectives.
+
+The existing dashboard and alert evidence should be described as local
+application monitoring, not complete infrastructure observability.
+
+### 11.6 Backup and Restore Evidence
+
+A PostgreSQL custom-format dump was created from the local database.
+`pg_restore --list` successfully read the archive. The archive was restored
+into a separately created temporary database, and the restored database
+contained the expected migration record and matched the original database's
+observed service-row count. The temporary restore-test database was then
+dropped with approval.
+
+This verifies one logical backup-and-restore exercise. It does not verify
+scheduled backups, retention, off-host storage, encrypted backup handling,
+automated restore procedures, point-in-time recovery, or recovery objectives.
+The test dump remains a local temporary artifact and is not an off-site backup.
+
+### 11.7 Outstanding Readiness Gaps
+
+Before a deployment decision, the following require resolution or explicit
+acceptance:
+
+1. Confirm the intended EC2 instance, operating system, EBS layout, sizing,
+   encryption, and public IPv4 approach.
+2. Verify EC2, EBS, and SSM inventory with appropriately scoped read-only
+   permissions; resolve the current inventory visibility limitations.
+3. Define and validate the minimum host IAM permissions, instance profile,
+   Systems Manager access, and outbound HTTPS requirements.
+4. Select and configure the AWS secret-delivery service and KMS approach;
+   validate root-protected host files and file-backed Compose secrets.
+5. Implement and test the reverse proxy, public HTTPS, certificate issuance,
+   renewal, and private-key protection.
+6. Harden security-group egress and evaluate whether additional network ACL
+   restrictions are appropriate.
+7. Implement the planned Compose network boundaries and remaining container
+   hardening controls.
+8. Pin image versions and define a controlled image-update process.
+9. Extend infrastructure, container, database, and disk monitoring; validate
+   alert notification delivery.
+10. Define automated backup, retention, off-host storage, and restore
+    validation procedures.
+11. Complete an itemized cost review, including compute, EBS, snapshots,
+    public IPv4, data transfer, DNS/domain, and supporting services.
+
+### 11.8 Assessment Conclusion
+
+The local application and monitoring foundation has meaningful verified
+evidence, and the existing AWS network foundation is present. However,
+deployment-critical compute, storage, IAM/SSM, secrets, TLS, monitoring,
+backup automation, and hardening controls are either pending, partial,
+or not verifiable with the current access.
+
+**Module 7.4.5 remains an evidence-based gap assessment, not a declaration
+of deployment readiness.** The findings were reviewed as part of Module
+7.4.6. AWS application deployment remains deferred; an itemized estimate
+for a future deployment is still required before reconsideration. No AWS
+provisioning or deployment expenditure is authorized by this assessment.
+
+
+## 12. Module 7.4.6 — Deployment Decision
+
+**Decision date:** 2026-12-10
+**Decision:** Remain local; defer AWS application deployment.
+**Budget constraint:** ₹0 out-of-pocket.
+
+### 12.1 Decision Evidence
+
+The deployment decision was based on the following evidence reviewed
+during this checkpoint:
+
+- The agreed deployment budget is strictly ₹0 out-of-pocket.
+- No available AWS credits were identified during the account review.
+- EC2 Free Tier eligibility was not verified; no free deployment eligibility
+  is assumed.
+- AWS inventory visibility remains incomplete because the current IAM user
+  lacks permissions for several read-only inventory operations.
+- The local application, database, monitoring, and reliability foundation
+  remains available for continued development and portfolio demonstration.
+
+### 12.2 AWS Billing Review
+
+The December 2026 Cost Explorer query for December 1–10 returned estimated
+usage of:
+
+| Service and usage type | Estimated cost |
+|---|---:|
+| Secrets Manager API requests | USD 0.00001 |
+| S3 cross-region data transfer | USD 0.0000000032 |
+
+The expanded December Bills page displayed USD 0.00 for the reviewed
+Secrets Manager, S3, and Data Transfer entries. The December bill was
+still pending at the time of review.
+
+These findings do not establish that the usage is recurring, identify
+the exact originating resource, or confirm a completed payment.
+The displayed bill amount is not treated as a guarantee of zero final cost.
+
+### 12.3 Deployment Decision and Rationale
+
+AWS application deployment is deferred because a deployment cannot be
+approved within the current strict zero-out-of-pocket budget without
+verified cost eligibility and complete resource visibility.
+
+The existing AWS network foundation and Terraform configuration are
+retained as project work. The application will continue to be developed
+and validated locally.
+
+No AWS provisioning, resource modification, deletion, or deployment
+expenditure was authorized or performed as part of this decision.
+
+### 12.4 Conditions for Reconsidering AWS Deployment
+
+A future deployment decision requires:
+
+1. A revised budget or verified funding that satisfies the user's
+   zero-out-of-pocket constraint.
+2. An itemized cost and billing review for the proposed deployment.
+3. Sufficient read-only inventory visibility to assess existing AWS
+   resources and possible ongoing charges.
+4. Closure or explicit acceptance of the outstanding readiness gaps
+   documented in Module 7.4.5.
+5. Explicit user approval before any provisioning or expenditure.
+
+### 12.5 Checkpoint Conclusion
+
+**Module 7.4.6 is completed as a deployment decision checkpoint.**
+The decision is to remain local and defer AWS application deployment.
+This is not a declaration that the application is AWS deployment-ready.
+
+Future AWS deployment remains a separate activity requiring a new
+readiness and cost review and explicit approval.
+
+
+## 13. Prometheus Recovery and Interrupted High-5xx Experiment
+
+### 13.1 Original Prometheus Recovery — 2026-12-11
+
+**Incident:** The original `reliantops-prometheus-1` container failed to start
+with exit code 127. Docker reported an OCI bind-mount error involving the
+Prometheus configuration files under `/etc/prometheus`.
+
+**Investigation evidence:**
+- Both host configuration paths existed as regular files.
+- The current Compose configuration resolved both bind mounts to the expected
+  files under `monitoring/`.
+- An independent temporary Docker container successfully mounted and read
+  `monitoring/alert_rules.yml`.
+- Inspection of the stopped Prometheus container showed a Docker Desktop
+  temporary mount reference for `prometheus.yml`, while the alert-rules mount
+  referenced the project path directly.
+- The precise underlying cause of the stale mount reference was not proven.
+
+**Recovery action:** Recreated only the Prometheus service container using
+`docker compose up -d --no-deps --force-recreate prometheus`. The existing
+named `prometheus_data` volume was retained; no volume-removal command was
+run. API, PostgreSQL, and Grafana were not recreated.
+
+**Post-recovery verification:**
+
+| Check | Observed result |
+|---|---|
+| Prometheus container | Running |
+| Readiness endpoint | HTTP 200 — `Prometheus Server is Ready.` |
+| `reliantops-api` scrape target | `up` |
+| Target scrape error | None |
+| `ReliantOpsAPIDown` rule | Loaded; inactive |
+| `ReliantOpsHigh5xxRate` rule | Loaded; inactive |
+| `ReliantOpsHighLatency` rule | Loaded; inactive |
+
+This verifies Prometheus startup, readiness, API scraping, and rule loading
+after recovery. It does not independently verify the integrity or continuity
+of all historical TSDB data after the restart.
+
+### 13.2 Isolated High-5xx Alert Experiment — 2026-12-10 to 2026-12-11
+
+The high-5xx experiment used a separate temporary Docker network
+(`alert-test-network`) and temporary API and Prometheus containers. It did not
+send test errors to the original ReliantOps API or modify the original
+Compose configuration.
+
+**Observed experiment results:**
+- Generated 119 actual HTTP 503 responses over 60.1 seconds
+  (approximately 1.98 responses per second).
+- Temporary API metrics recorded the `/test/5xx` handler with status `5xx`.
+- Prometheus evaluated `ReliantOpsHigh5xxRate` and reported it in `pending`
+  state.
+- The observed alert value was `1e+00` (a 100% error ratio at that observation).
+- The alert's pending state was observed live.
+
+**Interruption and limitations:**
+- The temporary API and Prometheus containers later exited with code 255
+  around the time WSL had restarted. The exact shutdown cause was not proven.
+- Their temporary source/configuration directories were empty after the restart.
+- A subsequent attempt to start the temporary API failed because its mounted
+  source directory no longer contained `main.py`; the container exited with
+  code 3.
+- Temporary Prometheus data used `tmpfs`, so the previous test's in-memory
+  and temporary TSDB state was not retained across the restart.
+- The full `pending -> firing -> recovery` lifecycle was not verified.
+- Live high-5xx detection and recovery durations were not measured.
+- The high-latency live alert lifecycle remains untested.
+
+**Evidence classification:** Partial live validation. The experiment confirms
+that generated 5xx traffic can cause the alert to enter `pending`; it does not
+confirm that the alert reaches `firing` or returns to inactive after recovery.
+
+### 13.3 Follow-up Actions
+
+1. Rebuild the isolated temporary API and Prometheus configuration files.
+2. Validate the temporary API and Prometheus target before generating traffic.
+3. Repeat the high-5xx experiment and capture pending, firing, and recovery
+   states with timestamps.
+4. Test the high-latency alert separately using controlled slow requests.
+5. Record detection and recovery durations only after collecting timestamps.
+
+Do not describe either live alert lifecycle as fully validated until all
+required states have been observed.

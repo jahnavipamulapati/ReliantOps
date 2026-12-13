@@ -1,6 +1,6 @@
 # ReliantOps — Master Project Progress
 
-Last updated: 2026-12-03
+Last updated: 2026-12-10
 
 ## 1. Project Objective
 
@@ -53,13 +53,13 @@ Revalidate test count and coverage before using them in a resume.
 | 7.4.1 | Target architecture | Accepted and documented in ADR-004 |
 | 7.4.2 | Network and access design | Accepted and documented in ADR-005 |
 | 7.4.3 | Security design | Completed; accepted and committed as fb72c9a |
-| 7.4.4 | Deployment requirements | Pending |
-| 7.4.5 | Readiness gap assessment | Pending |
-| 7.4.6 | Deployment decision | Pending |
+| 7.4.4 | Deployment requirements | Completed — requirements review and documentation only |
+| 7.4.5 | Readiness gap assessment | Completed — evidence-based assessment documented; AWS inventory limitations recorded |
+| 7.4.6 | Deployment decision | Completed — remain local; AWS deployment deferred under the ₹0 budget |
 
 This is the original checkpoint sequence. Preserve it.
 
-## 5. Latest Completed Checkpoint — 7.4.3 Security Design
+## 5. Architecture and Security Decision Status
 
 ### Architecture decision status
 
@@ -127,17 +127,17 @@ Documented in ADR-004 and ADR-005:
 
 These are accepted design requirements, not implemented AWS controls.
 
-### Deployment-dependent security decisions deferred to Module 7.4.4
+### Deployment-dependent security decisions reviewed in Module 7.4.4
 
 Documented in ADR-003:
 
-- Parameter Store `SecureString` and Secrets Manager remain candidates.
-- Secrets-service and KMS selection are deferred until Module 7.4.4.
+- Parameter Store `SecureString` and Secrets Manager remain candidates; no service has been selected or configured.
+- KMS key selection, key policy, and cost implications remain unresolved.
 - Exact host-level IAM policy, deployment automation identity, and any justified workload credential-delivery mechanism remain to be defined. Ordinary Docker Compose does not provide per-container IAM roles.
 - Explicitly configure the IMDSv2 PUT-response hop limit to 1 for
   the initial deployment. Select and test the host firewall mechanism,
   IPv6 metadata endpoint policy, and container-mode restrictions.
-- Outbound IPv4 is currently unrestricted in Terraform and must be reviewed.
+- Outbound IPv4 remains unrestricted in the existing Terraform security group; least-privilege egress rules still need implementation and validation.
 - Certificate issuance, renewal, backup, and private-key protection require
   implementation and testing.
 
@@ -171,7 +171,49 @@ These are accepted design decisions, not implemented AWS controls.
 No AWS application compute or security controls have been provisioned.
 No AWS expenditure is authorized by the architecture approvals.
 
-**Next checkpoint: Module 7.4.4 — Deployment Requirements.**
+### 7.4.4 Deployment Requirements — Completion Record
+
+**Completed: 2026-12-06 — requirements review and documentation only**
+
+- Reviewed the accepted single-EC2 Docker Compose architecture against the existing Terraform network foundation and local Compose configuration.
+- Documented compute and operating-system requirements. EC2 instance type and size remain unselected.
+- Reviewed the PostgreSQL named-volume approach. AWS EBS sizing, encryption configuration, backup, and restore validation remain pending.
+- Documented the planned Docker network boundaries: `edge`, `app_data`, `metrics_scrape`, and `monitoring_ui`. These networks have not been implemented.
+- Reviewed host IAM and Systems Manager access requirements. No EC2 instance profile, IAM policy, or SSM deployment configuration has been provisioned.
+- Reviewed Parameter Store `SecureString` and Secrets Manager as candidates. Service selection, KMS configuration, and file-backed Compose secrets remain pending.
+- Reviewed Caddy as the preferred reverse-proxy candidate. Proxy deployment, TLS issuance, renewal, and staging validation have not been implemented.
+- Documented monitoring, persistent-data, backup, and recovery requirements.
+- Identified outbound dependencies including operating-system updates, container image pulls, Systems Manager, certificate operations, and application operation. Least-privilege egress rules remain pending.
+- Reviewed the existing Terraform foundation. No EC2, EBS, IAM, secrets, TLS, or other deployment resources were added.
+- Recorded local CPU, memory, storage, Docker volume, image, and container observations in `docs/metrics-and-evidence.md`. These observations are not AWS sizing evidence.
+- No AWS resources were provisioned and no AWS expenditure was incurred; the out-of-pocket cost for this review was ₹0.
+
+This checkpoint is complete as a requirements review and documentation exercise only. It does not represent implementation, deployment readiness, or approval to provision AWS resources.
+
+### 7.4.5 Readiness Gap Assessment — Completion Record
+
+**Completed: 2026-12-09 — assessment and documentation only**
+
+- Compared the accepted deployment requirements with the local application, Compose configuration, Terraform source/state, and accessible AWS network configuration.
+- Verified the existing VPC, subnet, internet gateway, route table, security group, and network ACL configuration.
+- Recorded that the inspected Terraform state contains seven networking resources and the inspected development Terraform source contains no EC2, EBS, or instance-profile definitions.
+- Recorded IAM permission denials that prevent verification of EC2, EBS, Elastic IP, SSM, IAM user, EBS encryption-default, and SSM activation-tier information. These are unverified items, not proof of absence.
+- Verified non-root API container execution, API health, and database connectivity using a temporary test container; the existing Compose API service was not replaced.
+- Recorded local Compose hardening, monitoring, alerting, and infrastructure-observability gaps.
+- Completed and verified a PostgreSQL logical backup and restore test using a temporary database; automated and off-host recovery remain pending.
+- Consolidated the findings and outstanding gaps in `docs/metrics-and-evidence.md`.
+
+This checkpoint is complete as an evidence-based readiness gap assessment only. It does not establish deployment readiness or authorize AWS provisioning.
+
+**Module 7.4.6 completed: 2026-12-10 — deployment decision documented.**
+
+Decision: Keep ReliantOps local and defer AWS application deployment under
+the strict ₹0 out-of-pocket budget. The decision and billing evidence are
+recorded in `docs/metrics-and-evidence.md`.
+
+No AWS resources were provisioned, modified, or deleted as part of this
+checkpoint. Future AWS deployment requires a new readiness and cost review
+and explicit approval.
 
 ## 6. Future Modules
 
@@ -225,28 +267,20 @@ were included in this documentation commit. No AWS resources were provisioned.
 
 ## 9. Exact Next Actions
 
-Resume at Module 7.4.4 — Deployment Requirements.
+Module 7.4 is complete. The AWS application deployment decision is to
+remain local and defer deployment under the current ₹0 budget.
 
-1. Read this tracker, `docs/metrics-and-evidence.md`, and ADR-003,
-   ADR-004, and ADR-005. Check Git status before continuing.
-2. Assess the compute, operating-system, database-hosting, storage,
-   networking, and deployment requirements for the accepted EC2 design.
-3. Define the required host-level Systems Manager permissions and
-   deployment automation identity.
-4. Evaluate secrets-service, KMS, credential-delivery, and audit needs.
-5. Identify outbound dependencies for system updates, image pulls,
-   Systems Manager, certificate renewal, and application operation.
-6. Evaluate reverse-proxy and public certificate options, including
-   renewal and staging-test requirements.
-7. Prepare an itemized cost estimate covering EC2, EBS, snapshots,
-   public IPv4, data transfer, DNS/domain, and supporting services.
-8. Assess whether the deployment can meet the agreed cost constraint.
-   If acceptable zero out-of-pocket deployment cannot be established,
-   continue local development without provisioning AWS resources.
-9. Complete a deployment-readiness assessment and document the decision.
+Next:
 
-Do not provision AWS resources, incur expenditure, or modify Terraform
-security rules without an itemized cost review and explicit approval.
+1. Reconcile the exact module sequence with the original overall project
+   roadmap before starting another module.
+2. Review the remaining local-development and portfolio objectives.
+3. Select the next local checkpoint based on the original roadmap.
+4. Continue to preserve verified evidence and update project documentation.
+
+AWS deployment remains deferred. Do not provision, modify, or delete AWS
+resources or incur expenditure without a new cost and readiness review
+and explicit user approval.
 
 Do not push local commits to GitHub unless explicitly requested.
 
