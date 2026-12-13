@@ -24,9 +24,9 @@ reconstructed at the end.
 
 | Area | Result | Status | Evidence / Notes |
 |---|---|---|---|
-| Automated tests | 18 tests (latest known) | Recheck required | Pytest results |
-| Test coverage | 99.26% (latest known) | Recheck required | Coverage report |
-| Coverage threshold | 90% | Verified previously | Test configuration |
+| Automated tests | 18 passed | Verified | pytest 9.2.0, Python 3.12.3, re-run 2026-12-13; output saved outside the repo at `~/baseline-pytest-2026-12-13.txt` |
+| Test coverage | 99.29% (140 of 141 statements) | Verified | Re-run 2026-12-13; only uncovered line is the missing-`DATABASE_URL` error branch in `connection.py` |
+| Coverage threshold | 90% | Verified | `--cov-fail-under=90` in `pyproject.toml`; gate met on 2026-12-13 |
 | Database persistence | Data persisted across Compose restart | Verified | Temporary record retrieved after restart |
 | Temporary test data cleanup | Test record deleted and list verified empty | Verified | API response |
 | API during database outage | API liveness returned HTTP 200 | Verified | Outage experiment |
@@ -41,9 +41,9 @@ reconstructed at the end.
 | Docker resource usage | Idle snapshots collected | Observational only | `docker stats`; not a benchmark |
 | Local Docker image build | 47.3 seconds | Verified | Successful local build; `reliantops-api:0.1` |
 | Docker image size | Approximately 278 MB | Verified | Image inspection; 277,937,236 bytes |
-| GitHub Actions CI run | Not yet executed remotely | Pending | Workflow requires commit and push |
+| GitHub Actions CI | Last 5 runs on `main`: 4 passed, 1 failed; run time 42-58 s. Newest passing run executes pytest (with 90% coverage gate), Compose config validation and Docker image build, with a Postgres service container | Verified | `gh run list` and `gh run view --job`, 2026-12-13. The failure was fixed in `3f3b7fd` (per project notes). No vulnerability scanning, linting or deployment step. Later local commits not yet run in CI |
 
-> Recheck test count and coverage before using them in a resume or public portfolio.
+> Test count and coverage rechecked 2026-12-13; recheck again if the code changes before publication.
 
 ### Local Environment and Resource Observations — 2026-12-06
 
@@ -321,16 +321,17 @@ redacted before evidence is stored or shared.
 
 | Achievement / Metric | Current evidence | Resume readiness |
 |---|---|---|
-| Automated tests | Latest known 18 tests | Recheck |
-| Test coverage | Latest known 99.26% | Recheck |
-| Coverage threshold | 90% | Ready after configuration recheck |
+| Automated tests | 18 passed, re-run 2026-12-13 (pytest 9.2.0, Python 3.12.3) | Ready |
+| Test coverage | 99.29% (140 of 141 statements), re-run 2026-12-13 | Ready |
+| Coverage threshold | 90% enforced via `--cov-fail-under=90` in `pyproject.toml`; gate met on 2026-12-13 | Ready |
 | Database persistence | Verified across restart | Qualitative claim supported |
 | Database outage detection | Verified HTTP 503 | Qualitative claim supported |
 | Database recovery | Recovered without API restart | Qualitative claim supported |
 | Restart policy configuration | Both services configured and verified | Configuration claim supported |
+| Container runs as non-root user | Verified uid 999 and HTTP 200 on `/health` and `/health/database` in a standalone container, 2026-12-13; running Compose container not yet rebuilt | Image only; do not claim for the running stack until rebuilt and re-verified |
 | Automatic API crash recovery | Not observed | Do not claim |
 | Terraform provisioning improvement | No baseline | Pending measurement |
-| CI/CD pipeline speed | No systematic measurement | Pending measurement |
+| CI/CD pipeline speed | Observed 42-58 s across the last 5 runs (2026-12-13); not a systematic measurement | Pending measurement |
 | MTTD / MTTR | No systematic measurement | Pending measurement |
 | Automation time savings | No baseline | Pending measurement |
 | Security findings remediated | No tracked results yet | Pending measurement |
@@ -379,6 +380,13 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-06 / Module 7.4.4 | Reviewed deployment requirements for compute, operating system, storage, networking, IAM/SSM, secrets/KMS, proxy/TLS, monitoring, backup/recovery, and outbound dependencies; documentation only |
 | 2026-12-06 / Module 7.4.4 | Recorded local WSL2, filesystem, Docker volume, build-cache, container resource, and Grafana plugin observations; not AWS sizing evidence |
 | 2026-12-06 / Module 7.4.4 | No Terraform, Compose, AWS infrastructure, or security-group changes; no AWS resources provisioned and no AWS expenditure incurred |
+| 2026-12-13 / Baseline | Created branch `finish-by-dec25`; committed previously uncommitted documentation (`04ddbd9`) and the Dockerfile/`.dockerignore` hardening (`b57d6cb`); nothing pushed to GitHub, so all work since `22de48e` exists locally only |
+| 2026-12-13 / Baseline | Re-ran pytest (Python 3.12.3, pytest 9.2.0): 18 passed in 4.90 s; coverage 99.29% (140 of 141 statements) against the 90% gate; only uncovered line is the missing-`DATABASE_URL` error branch in `connection.py`; supersedes the earlier 99.26% figure as the current verified value |
+| 2026-12-13 / Baseline | Local pytest connects through `DATABASE_URL` in `.env`, which points to `localhost:5432`; a native PostgreSQL 16 server running in WSL listens there, not the Compose `db` container (no host port published). The suite uses database `reliantops_test_db` (the test fixture swaps the database name), not `reliantops_db`; CI uses a Postgres service container |
+| 2026-12-13 / Baseline | `docker compose --env-file .env.docker config --quiet` succeeded; `promtool check rules` reported 3 rules valid; `promtool test rules` passed using `prom/prometheus:latest` (unpinned; version not recorded for this check). This is rule-logic validation on synthetic data, not live lifecycle evidence |
+| 2026-12-13 / Baseline | Added a non-root `appuser` (uid 999) to the API Dockerfile and excluded Terraform state, plan and variable files from the build context. Verified in a standalone container on the Compose network using `.env.api`: `/health` and `/health/database` returned HTTP 200 and the process ran as uid 999. Limitations: the running Compose `api` container was not rebuilt and still uses the earlier image; single functional check, no load or performance measurement |
+| 2026-12-13 / Baseline | Temporary container `alert-test-prometheus-2` exited with code 255. Its logs show TSDB compaction failing with `no space left on device`, consistent with its 128 MB tmpfs data directory filling up; the cause of the exit itself was not proven (WSL restart suspected, as in the 2026-12-11 entry). The main stack was not affected |
+| 2026-12-13 / Baseline | Docker build failed on the credential helper (`desktop.exe`, exit code 1); cause not determined. Worked around with a temporary Docker config for individual commands; `~/.docker/config.json` was not modified |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
