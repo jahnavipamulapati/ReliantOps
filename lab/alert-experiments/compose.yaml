@@ -1,0 +1,33 @@
+name: reliantops-lab
+
+services:
+  api:
+    image: reliantops-api:nonroot-check
+    pull_policy: never
+    environment:
+      DATABASE_URL: postgresql+psycopg://lab:lab@localhost:5432/lab
+      PYTHONPATH: /lab
+    volumes:
+      - ./app:/lab:ro
+    command: ["uvicorn", "lab_main:app", "--host", "0.0.0.0", "--port", "8000"]
+    expose:
+      - "8000"
+
+  prometheus:
+    image: prom/prometheus:latest
+    pull_policy: never
+    ports:
+      - "127.0.0.1:19090:9090"
+    volumes:
+      - ../../monitoring:/etc/prometheus:ro
+      - lab_prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=2d"
+      - "--storage.tsdb.retention.size=500MB"
+    depends_on:
+      - api
+
+volumes:
+  lab_prometheus_data:
