@@ -42,6 +42,8 @@ reconstructed at the end.
 | Local Docker image build | 47.3 seconds | Verified | Successful local build; `reliantops-api:0.1` |
 | Docker image size | Approximately 278 MB | Verified | Image inspection; 277,937,236 bytes |
 | GitHub Actions CI | Last 5 runs on `main`: 4 passed, 1 failed; run time 42-58 s. Newest passing run executes pytest (with 90% coverage gate), Compose config validation and Docker image build, with a Postgres service container | Verified | `gh run list` and `gh run view --job`, 2026-12-13. The failure was fixed in `3f3b7fd` (per project notes). No vulnerability scanning, linting or deployment step. Later local commits not yet run in CI |
+| High-5xx alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (single run) | `lab/alert-experiments/results/5xx-run1-*.txt`, 2026-12-19; see section 13.4 |
+| High-latency alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (single run) | `lab/alert-experiments/results/latency-run1-*.txt`, 2026-12-19; see section 13.4 |
 
 > Test count and coverage rechecked 2026-12-13; recheck again if the code changes before publication.
 
@@ -332,6 +334,7 @@ redacted before evidence is stored or shared.
 | Automatic API crash recovery | Not observed | Do not claim |
 | Terraform provisioning improvement | No baseline | Pending measurement |
 | CI/CD pipeline speed | Observed 42-58 s across the last 5 runs (2026-12-13); not a systematic measurement | Pending measurement |
+| Live alert lifecycle (lab) | High-5xx: pending 29 s, firing 5 min 30 s, cleared 4 min 39 s after faults stopped. High-latency: pending 59 s, firing 5 min 59 s, cleared 3 min 43 s after faults stopped. Single runs, isolated lab, synthetic traffic, about ±20 s | Observation supported; do not present as MTTD/MTTR or production performance |
 | MTTD / MTTR | No systematic measurement | Pending measurement |
 | Automation time savings | No baseline | Pending measurement |
 | Security findings remediated | No tracked results yet | Pending measurement |
@@ -392,6 +395,10 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-14 / Baseline | Host resources: Windows RAM about 7.8 GiB; WSL limit 3.7 GiB (default, no `.wslconfig`), 4 CPUs, 1 GiB swap. A local single-node Kubernetes cluster is planned only with the Compose stack stopped; this is a planning estimate, not a measurement |
 | 2026-12-14 / Module 7.4.3 review | Confirmed the implemented secrets approach is the local environment-file separation in ADR-003; `compose.yaml` and application code contain no Compose secrets or `*_FILE` support; AWS secrets service remains unselected |
 | 2026-12-14 / Module 5 review | Terraform dev environment defines a VPC, public subnet, internet gateway, public route table and association, security group, and one egress rule (region `eu-north-1`; no remote backend found, so state is presumed local). `terraform.tfstate` (dated 2026-11-23) and `reliantops-dev.tfplan` exist locally, are ignored by `.gitignore`, are not tracked, and do not appear in Git history. No `terraform plan` or `apply` was run; the live state of these AWS resources was not verified |
+| 2026-12-14 / Lab | Built an isolated alert-experiment lab (`lab/alert-experiments/`, commit `16ea760`) that mounts the real rules read-only and wraps the unchanged app with test-only fault routes; confirmed one request to each fault route produces the metrics the rules read. An early 5xx attempt was stopped by the operator during the control phase; partial files kept untracked and excluded |
+| 2026-12-19 / Baseline | After a WSL restart (uptime 4 minutes), `reliantops-prometheus-1` exited with code 127 with the same bind-mount error as on 2026-12-11 and 2026-12-14 (third occurrence). Recovered with `docker compose up -d --no-deps --force-recreate prometheus`; readiness HTTP 200, target up, all three rules `inactive` and healthy (briefly `unknown` immediately after start). Cause not proven; mounting the whole `monitoring/` folder is proposed but not applied |
+| 2026-12-19 / Lab | High-5xx alert lifecycle observed live in the lab: `pending` after 29 s, `firing` after 5 min 30 s, `inactive` 4 min 39 s after faults stopped (959 fault requests at about 2/s; single run, about ±20 s resolution). Results in commit `08569d5` |
+| 2026-12-19 / Lab | High-latency alert lifecycle observed live in the lab: `pending` after 59 s, `firing` after 5 min 59 s, `inactive` 3 min 43 s after faults stopped (320 slow requests at about 0.67/s; single run, about ±20 s resolution). Results in commit `ff5e232`. Neither run is a production MTTD or MTTR |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
@@ -750,3 +757,61 @@ confirm that the alert reaches `firing` or returns to inactive after recovery.
 
 Do not describe either live alert lifecycle as fully validated until all
 required states have been observed.
+
+### 13.4 Live High-5xx and High-Latency Alert Lifecycle Experiments — 2026-12-19
+
+**Implementation:** An isolated Compose project (`lab/alert-experiments/`, commit
+`16ea760`) runs a lab API and a lab Prometheus 3.16.0 (image
+`prom/prometheus:latest`, unpinned; revision e2e28adeee2c5883d000fc82aca6008cfbf7e96d).
+The lab API uses the hardened `reliantops-api:nonroot-check` image with a wrapper
+(`app/lab_main.py`) that imports the unchanged ReliantOps application and adds
+test-only `/lab/5xx` (HTTP 503) and `/lab/slow` (1.5 s delay) routes. The lab
+Prometheus mounts the project's `monitoring/` folder read-only, so it evaluates the
+real `alert_rules.yml` and `prometheus.yml` (15 s scrape and evaluation interval,
+target `api:8000`); its data is on a named volume with 2-day and 500 MB retention
+limits. The original stack, application code, Compose file and rules were not
+modified. No database is used (placeholder `DATABASE_URL`). `alert_logger.py` polled
+the Prometheus rules API every 5 s and recorded state changes with UTC timestamps.
+`traffic.py` ran a 120 s healthy control, a 480 s fault phase, then healthy traffic
+at about 2 requests/s until the alert cleared.
+
+**Pre-run check (2026-12-14):** One request to each fault route confirmed
+`status="5xx"` and a duration above the `le="1.0"` bucket in the lab API's metrics.
+
+**Observed results (UTC; times measured from the start of the fault phase):**
+
+| Measure | High-5xx run | High-latency run |
+|---|---|---|
+| Fault traffic | 959 requests (about 2.0/s) to `/lab/5xx` | 320 requests (about 0.67/s) to `/lab/slow` |
+| Fault phase start | 07:46:43 | 08:12:25 |
+| `pending` first logged | 07:47:12 (29 s) | 08:13:24 (59 s) |
+| `firing` first logged | 07:52:13 (5 min 30 s) | 08:18:24 (5 min 59 s) |
+| Fault phase end | 07:54:44 | 08:20:26 |
+| `inactive` first logged | 07:59:23 (4 min 39 s after faults stopped) | 08:24:09 (3 min 43 s after faults stopped) |
+| Time in `firing` | 7 min 10 s | 5 min 45 s |
+| Other alerts | No state change | No state change |
+
+**Limitations:**
+- One run per alert; synthetic constant traffic in an isolated lab; not production.
+- Timing resolution about ±20 s (15 s rule evaluation plus 5 s polling).
+- Recovery times depend on the healthy traffic sent afterwards (about 2 requests/s in
+  both runs) because the rules use a 5-minute rate window; they are not fixed
+  properties of the alerts.
+- Detection time is dominated by the `for: 5m` setting.
+- No Alertmanager or notifications are configured.
+- An earlier 5xx attempt on 2026-12-14 was stopped by the operator during the healthy
+  control phase; its partial files are kept untracked and are excluded from the results.
+- These figures must not be presented as production MTTD or MTTR.
+
+**Evidence classification:** Full live lifecycle observed (inactive, pending, firing,
+inactive) for `ReliantOpsHigh5xxRate` and `ReliantOpsHighLatency`, one run each, under
+lab conditions. This supersedes the "partial" and "simulation-validated" classifications
+in section 13.2 and Module 6.11 for those two alerts only.
+
+**Status of section 13.3 follow-up actions:** Items 1-5 completed in the lab (files
+rebuilt in a persistent project folder; target validated before traffic; 5xx and
+latency experiments repeated with timestamps; durations calculated from logged
+timestamps only).
+
+**Evidence sources:** `lab/alert-experiments/results/5xx-run1-*.txt` (commit `08569d5`)
+and `latency-run1-*.txt` (commit `ff5e232`).
