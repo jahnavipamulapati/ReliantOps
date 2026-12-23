@@ -2,7 +2,7 @@ name: reliantops-lab
 
 services:
   api:
-    image: reliantops-api:nonroot-check
+    image: reliantops-api:0.1
     pull_policy: never
     environment:
       DATABASE_URL: postgresql+psycopg://lab:lab@localhost:5432/lab
