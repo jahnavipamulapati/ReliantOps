@@ -22,9 +22,10 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 
 ## Gaps found along the way
 
-- Prometheus fails to start after WSL restarts (three occurrences); fix the mount or document the limitation.
+- Prometheus failed to start after WSL restarts (four occurrences, 2026-12-11 to 2026-12-22); mitigated by mounting the whole monitoring folder (commit fa37f78), which passed one restart cycle. After that restart, host ports 8000 and 9090 needed the containers recreated; cause not proven.
 - Pin the Prometheus and Grafana image versions (currently `latest`).
-- Rebuild the running API container on the non-root image and re-verify.
+- Decide whether to adopt the refreshed base image (53 high, none fixable, versus 64 now): pin the base by digest and pin exact Python package versions (a rebuild changed 7 packages), then rebuild, re-scan, and re-run the alert lab on the new versions. The running API is already non-root (uid 999, verified 2026-12-22).
+- Terraform findings left unchanged: AWS-0104 (unrestricted egress, pending egress review in ADR-003 and ADR-005) and AWS-0178 (VPC flow logs, a cost consideration).
 - Add promtool, Trivy and Terraform validate steps to CI.
 - Decide whether Alertmanager is in scope or a documented limitation.
 - Add the alert lab runs to `docs/reliability-testing.md`.
@@ -43,3 +44,46 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 - Extend the project; do not restructure it or drift from the original design.
 - Every claim needs a dated command output; state limitations next to every number.
 - No deadline: do each item properly, and keep this list current.
+
+
+## Schedule to 2027-01-05
+
+Added 2026-12-22. Target: portfolio-ready by Tuesday 2027-01-05. This replaces the earlier
+"no fixed deadline" working rule: the date is a target, and no item is dropped without
+telling the owner first. An item is Done only when its evidence is recorded in
+`docs/metrics-and-evidence.md`.
+
+| Date | Work | Done when | Status |
+|---|---|---|---|
+| Tue 2026-12-22 | Image scan analysis; repository scan; record results | Findings understood and recorded | Done |
+| Wed 2026-12-23 | Decide on adopting the refreshed base image (pin base digest and Python packages); add pinned Trivy, promtool and Terraform checks to CI; test on a pull request | Green CI run on the pull request | Planned |
+| Thu 2026-12-24 | PostgreSQL backup and restore test | Restore verified, evidence recorded | Planned |
+| Fri 2026-12-25 | Ansible part 1: install, inventory, first playbook | Playbook runs on a local target | Planned |
+| Sat 2026-12-26 | Ansible part 2: repeat-run check | Second run shows no changes | Planned |
+| Sun 2026-12-27 | Kubernetes prep: install kind, memory plan with Compose stopped | Cluster starts | Planned |
+| Mon 2026-12-28 | Deploy the API and database on the cluster | Health checks pass | Planned |
+| Tue 2026-12-29 | Helm chart for the same deployment | Install and upgrade work | Planned |
+| Wed 2026-12-30 | Kubernetes buffer and evidence | Evidence recorded | Planned |
+| Thu 2026-12-31 | Incident-summary script, part 1 | Collects alert state, metrics and logs | Planned |
+| Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Planned |
+| Sat 2027-01-02 | Lab runs added to the reliability doc; image pins and rebuild checks | Committed | Planned |
+| Sun 2027-01-03 | Architecture diagram, runbooks, troubleshooting guide | In the repository | Planned |
+| Mon 2027-01-04 | README final pass, dated Grafana screenshots, alert recording, interview pack | Showcase assets ready | Planned |
+| Tue 2027-01-05 | Pre-publication clean-up, final test and CI run, decision on going public | Clean report | Planned |
+
+### What portfolio-ready means
+
+- Every layer exists in a small, honest form with dated evidence in the tracker.
+- Known gaps are written down as limitations; nothing is claimed without evidence.
+- The repository has a README, an architecture diagram, runbooks and screenshots.
+- The history has passed a full secret scan, and the evidence file has been read as a stranger would.
+- Resume bullets come only from ledger rows marked Ready.
+- Making the repository public stays the owner's decision; AWS deployment stays deferred.
+
+### Risks and rules
+
+- Kubernetes is the riskiest item (3.7 GiB of WSL memory); the 2026-12-30 buffer is deliberate.
+- Every session starts with the environment check, because WSL restarts have each needed a recovery.
+- Cut order if behind, announced before any cut: the Helm chart shrinks to the simplest working version, the incident script stays a plain collector, polish tasks compress. If Kubernetes is blocked, document what was tried and finish the other layers.
+- Checkpoint: if clearly behind by 2026-12-27, decide whether to shrink scope or move the date.
+- Learning modules and full mock interviews are not scheduled; they run as short drills alongside, or after 2027-01-05.
