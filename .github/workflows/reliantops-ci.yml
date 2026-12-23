@@ -68,7 +68,12 @@ jobs:
             exit 1
           fi
 
-          trap 'rm -f .env.docker' EXIT
+          if [ -e .env.api ]; then
+            echo "Error: .env.api already exists; refusing to overwrite it."
+            exit 1
+          fi
+
+          trap 'rm -f .env.docker .env.api' EXIT
 
           cat > .env.docker <<'EOF'
           POSTGRES_DB=ci_db
@@ -76,6 +81,10 @@ jobs:
           POSTGRES_PASSWORD=ci_dummy_password
           DATABASE_URL=postgresql+psycopg://ci_user:ci_dummy_password@postgres:5432/ci_db
           GRAFANA_ADMIN_PASSWORD=ci_dummy_password
+          EOF
+
+          cat > .env.api <<'EOF'
+          DATABASE_URL=postgresql+psycopg://ci_user:ci_dummy_password@db:5432/ci_db
           EOF
 
           docker compose --env-file .env.docker config --quiet
