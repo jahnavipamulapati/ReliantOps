@@ -16,7 +16,7 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 | 7 | Orchestration: Kubernetes and Helm | Not started |
 | 8 | Image vulnerabilities: Trivy | Partial: pinned scanner, image and repository scans recorded, Trivy gate in CI; no remediation of findings, no Git history scan |
 | 9 | Credential protection: secrets management | Partial: local env-file separation only |
-| 10 | Data recovery: backup and restore | Not tested (gap in section 11.6 of the tracker) |
+| 10 | Data recovery: backup and restore | Partial: backup and restore into a throwaway server verified 2026-12-23 (scripts and runbook, commit `29799ec`); restore into the live Compose database not tested; no schedule or off-machine copy |
 | 11 | Incident investigation: AI-assisted analysis | Not started; zero-cost approach to be decided |
 | 12 | AWS application deployment | Deferred by decision on 2026-12-10 (zero-cost budget) |
 
@@ -57,7 +57,7 @@ telling the owner first. An item is Done only when its evidence is recorded in
 |---|---|---|---|
 | Tue 2026-12-22 | Image scan analysis; repository scan; record results | Findings understood and recorded | Done |
 | Wed 2026-12-23 | Pin base digest and Python packages; add pinned Trivy and promtool checks to CI; test on a pull request | Green CI run on the pull request | Done (commits `2a87705`, `b493d3a`, `cff500e`, `7ce6067`; draft PR #1 run green). Terraform check and Prometheus and Grafana pins moved to 2027-01-02. Also done: alert lab repeated on the pinned image (commits `fb7a61a`, `60a8279`) |
-| Thu 2026-12-24 | PostgreSQL backup and restore test | Restore verified, evidence recorded | Planned |
+| Thu 2026-12-24 | PostgreSQL backup and restore test | Restore verified, evidence recorded | Done early on 2026-12-23 (commit `29799ec`); live-volume restore not tested |
 | Fri 2026-12-25 | Ansible part 1: install, inventory, first playbook | Playbook runs on a local target | Planned |
 | Sat 2026-12-26 | Ansible part 2: repeat-run check | Second run shows no changes | Planned |
 | Sun 2026-12-27 | Kubernetes prep: install kind, memory plan with Compose stopped | Cluster starts | Planned |

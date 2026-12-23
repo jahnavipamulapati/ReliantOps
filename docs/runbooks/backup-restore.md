@@ -37,3 +37,5 @@ migration revision, and removes that container. The live database is not touched
 - Restoring into the live Compose volume, and the API reconnecting afterwards, were not tested.
 - Backups are manual; no schedule, retention or off-machine copy exists.
 - Large databases, concurrent writes during a backup and a corrupted dump were not tested.
+- Two backups of identical data have different checksums (the dump header carries a timestamp):
+  a checksum shows that a file is intact, not that two backups hold the same data.
