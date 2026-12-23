@@ -11,10 +11,10 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 | 2 | HTTP 5xx errors: metrics, alert, investigation | Done (live lifecycle in lab, 2026-12-19) |
 | 3 | High latency: metrics, alert | Done (live lifecycle in lab, 2026-12-19) |
 | 4 | Infrastructure recreated with Terraform | Partial: network foundation only; validate and recreate test not done |
-| 5 | Release validated by CI/CD | Partial: tests, Compose validation, image build; no scanning or delivery step |
+| 5 | Release validated by CI/CD | Partial: tests on pinned versions, Compose validation, image build, promtool, Trivy gate (green run 2026-12-23); no Terraform check or delivery step |
 | 6 | Inconsistent server configuration: Ansible | Not started |
 | 7 | Orchestration: Kubernetes and Helm | Not started |
-| 8 | Image vulnerabilities: Trivy | Not started |
+| 8 | Image vulnerabilities: Trivy | Partial: pinned scanner, image and repository scans recorded, Trivy gate in CI; no remediation of findings, no Git history scan |
 | 9 | Credential protection: secrets management | Partial: local env-file separation only |
 | 10 | Data recovery: backup and restore | Not tested (gap in section 11.6 of the tracker) |
 | 11 | Incident investigation: AI-assisted analysis | Not started; zero-cost approach to be decided |
@@ -22,11 +22,11 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 
 ## Gaps found along the way
 
-- Prometheus failed to start after WSL restarts (four occurrences, 2026-12-11 to 2026-12-22); mitigated by mounting the whole monitoring folder (commit fa37f78), which passed one restart cycle. After that restart, host ports 8000 and 9090 needed the containers recreated; cause not proven.
+- Prometheus failed to start after WSL restarts (four occurrences, 2026-12-11 to 2026-12-22); mitigated by mounting the whole monitoring folder (commit fa37f78), which passed two restart cycles without the error (2026-12-22 and 2026-12-23; not proof). After that restart, host ports 8000 and 9090 needed the containers recreated; cause not proven.
 - Pin the Prometheus and Grafana image versions (currently `latest`).
-- Decide whether to adopt the refreshed base image (53 high, none fixable, versus 64 now): pin the base by digest and pin exact Python package versions (a rebuild changed 7 packages), then rebuild, re-scan, and re-run the alert lab on the new versions. The running API is already non-root (uid 999, verified 2026-12-22).
+- Refreshed base image adopted 2026-12-23: base pinned by digest, Python packages pinned in `constraints.txt` (53 high, none fixable; commit `2a87705`). Still open: re-run the alert lab on the new library versions.
 - Terraform findings left unchanged: AWS-0104 (unrestricted egress, pending egress review in ADR-003 and ADR-005) and AWS-0178 (VPC flow logs, a cost consideration).
-- Add promtool, Trivy and Terraform validate steps to CI.
+- Add a Terraform validate step to CI (promtool and Trivy steps added 2026-12-23, commits `b493d3a` and `cff500e`).
 - Decide whether Alertmanager is in scope or a documented limitation.
 - Add the alert lab runs to `docs/reliability-testing.md`.
 - Docker credential helper fails in WSL; a temporary config is the workaround.
@@ -56,7 +56,7 @@ telling the owner first. An item is Done only when its evidence is recorded in
 | Date | Work | Done when | Status |
 |---|---|---|---|
 | Tue 2026-12-22 | Image scan analysis; repository scan; record results | Findings understood and recorded | Done |
-| Wed 2026-12-23 | Decide on adopting the refreshed base image (pin base digest and Python packages); add pinned Trivy, promtool and Terraform checks to CI; test on a pull request | Green CI run on the pull request | Planned |
+| Wed 2026-12-23 | Pin base digest and Python packages; add pinned Trivy and promtool checks to CI; test on a pull request | Green CI run on the pull request | Done (commits `2a87705`, `b493d3a`, `cff500e`, `7ce6067`; draft PR #1 run green). Terraform check and Prometheus and Grafana pins moved to 2027-01-02 |
 | Thu 2026-12-24 | PostgreSQL backup and restore test | Restore verified, evidence recorded | Planned |
 | Fri 2026-12-25 | Ansible part 1: install, inventory, first playbook | Playbook runs on a local target | Planned |
 | Sat 2026-12-26 | Ansible part 2: repeat-run check | Second run shows no changes | Planned |
@@ -66,7 +66,7 @@ telling the owner first. An item is Done only when its evidence is recorded in
 | Wed 2026-12-30 | Kubernetes buffer and evidence | Evidence recorded | Planned |
 | Thu 2026-12-31 | Incident-summary script, part 1 | Collects alert state, metrics and logs | Planned |
 | Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Planned |
-| Sat 2027-01-02 | Lab runs added to the reliability doc; image pins and rebuild checks | Committed | Planned |
+| Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate in CI; rebuild checks | Committed | Planned |
 | Sun 2027-01-03 | Architecture diagram, runbooks, troubleshooting guide | In the repository | Planned |
 | Mon 2027-01-04 | README final pass, dated Grafana screenshots, alert recording, interview pack | Showcase assets ready | Planned |
 | Tue 2027-01-05 | Pre-publication clean-up, final test and CI run, decision on going public | Clean report | Planned |
