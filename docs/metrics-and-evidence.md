@@ -42,8 +42,8 @@ reconstructed at the end.
 | Local Docker image build | 47.3 seconds | Verified | Successful local build; `reliantops-api:0.1` |
 | Docker image size | Approximately 278 MB | Verified | Image inspection; 277,937,236 bytes |
 | GitHub Actions CI | Last 5 runs on `main`: 4 passed, 1 failed; run time 42-58 s. Newest passing run executes pytest (with 90% coverage gate), Compose config validation and Docker image build, with a Postgres service container | Verified | `gh run list` and `gh run view --job`, 2026-12-13. The failure was fixed in `3f3b7fd` (per project notes). No vulnerability scanning, linting or deployment step. Later local commits not yet run in CI |
-| High-5xx alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (single run) | `lab/alert-experiments/results/5xx-run1-*.txt`, 2026-12-19; see section 13.4 |
-| High-latency alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (single run) | `lab/alert-experiments/results/latency-run1-*.txt`, 2026-12-19; see section 13.4 |
+| High-5xx alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (two single runs, consistent) | `lab/alert-experiments/results/5xx-run1-*.txt` (2026-12-19) and `5xx-run2-*.txt` (2026-12-23, pinned image); see sections 13.4 and 13.5 |
+| High-latency alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (two single runs, consistent) | `lab/alert-experiments/results/latency-run1-*.txt` (2026-12-19) and `latency-run2-*.txt` (2026-12-23, pinned image); see sections 13.4 and 13.5 |
 
 > Test count and coverage rechecked 2026-12-13; recheck again if the code changes before publication.
 
@@ -415,6 +415,8 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-23 / CI | Draft pull request #1 (`finish-by-dec25` into `main`; not merged) gave the first CI run on these changes (run 51267295301). It failed at the Compose validation step: `.env.api` not found, because `compose.yaml` makes the API service read that untracked file and the step created only a dummy `.env.docker`. The failure stopped the job before the image build, promtool and Trivy steps. Why earlier runs passed is probably that `.env.api` was added to Compose later (not verified) |
 | 2026-12-23 / CI | Fix in commit `cff500e` makes the step create a dummy `.env.api` (with a refuse-to-overwrite guard and cleanup) and was simulated locally before pushing. Run 51267922181 on that commit succeeded in 1 m 32 s with every step green: install with `constraints.txt`, tests, Compose validation, image build, promtool `check rules` and `test rules` from a digest-pinned Prometheus image, and a Trivy scan using the digest-pinned scanner that fails on HIGH or CRITICAL findings with an available fix (0 found). Commit `b493d3a` also pinned `actions/checkout` and `actions/setup-python` by full commit SHA. One run, not a trend. The gate says nothing about the 53 high findings that have no fix yet. Not yet done: Terraform checks in CI, version pins for the Prometheus and Grafana images in `compose.yaml` |
 | 2026-12-23 / Baseline note | After another WSL restart (uptime 19 minutes when checked) no recovery was needed: all containers were up and ports 8000, 9090 and 3000 returned HTTP 200. This is the second restart in a row without the Prometheus mount error since the folder mount (commit `fa37f78`); two restarts are not proof that the problem is gone |
+| 2026-12-23 / Lab | Repeated both live alert lifecycle experiments in the isolated lab on the pinned image `reliantops-api:0.1` (fastapi 0.168.4, starlette 1.11.2, uvicorn 0.58.0, prometheus_client 0.27.0, prometheus-fastapi-instrumentator 8.1.1, uid 999), with the same scripts and parameters as 2026-12-19. The lab `compose.yaml` had used `reliantops-api:nonroot-check` and was changed to `0.1`; the change and the four result files are in commit `fb7a61a`. High-5xx: `pending` after 33 s, `firing` after 5 min 33 s, `inactive` 4 min 47 s after faults stopped (960 fault requests). High-latency: `pending` after 64 s, `firing` after 6 min 4 s, `inactive` 3 min 48 s after faults stopped (320 slow requests). Every figure is within 8 s of the matching 2026-12-19 figure, inside the resolution of about 20 s. Details in section 13.5 |
+| 2026-12-23 / Lab limits | One run per alert on this image; two runs per alert are not a statistical sample. The package versions of the image used on 2026-12-19 were not recorded, so the comparison shows consistent behaviour, not a version-by-version difference. `ReliantOpsAPIDown` was not re-run. Isolated lab, synthetic traffic, no Alertmanager, not MTTD or MTTR; recovery time depends on the healthy traffic sent afterwards. This resolves, for the two rules above, the caveat in the 2026-12-23 reproducibility row that the alert lifecycles were not re-run on the newer library versions |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
 ## 10. Update Policy
@@ -831,3 +833,40 @@ timestamps only).
 
 **Evidence sources:** `lab/alert-experiments/results/5xx-run1-*.txt` (commit `08569d5`)
 and `latency-run1-*.txt` (commit `ff5e232`).
+
+### 13.5 Repeat of the Lab Alert Lifecycle Experiments on the Pinned Image — 2026-12-23
+
+Same lab, scripts and parameters as section 13.4: healthy control for 120 s, fault for
+480 s, then healthy traffic until the alert returned to `inactive`, at 2 requests per
+second. Differences: the lab API ran the pinned image `reliantops-api:0.1` (id
+`sha256:12b3f7663f7d3985ffc632b69867a16804ab06c4d7c933713ee9137615d5085c`; fastapi
+0.168.4, starlette 1.11.2, uvicorn 0.58.0, prometheus_client 0.27.0,
+prometheus-fastapi-instrumentator 8.1.1; uid 999) instead of `reliantops-api:nonroot-check`
+used on 2026-12-19, whose package versions were not recorded; the gap between the two
+runs was about 12 minutes (about 11 on 2026-12-19). The lab `compose.yaml` was changed
+accordingly (commit `fb7a61a`).
+
+| Measure | 5xx run 1 (2026-12-19) | 5xx run 2 (2026-12-23) | Latency run 1 (2026-12-19) | Latency run 2 (2026-12-23) |
+|---|---|---|---|---|
+| Fault requests | 959 | 960 | 320 | 320 |
+| `pending` after fault start | 29 s | 33 s | 59 s | 64 s |
+| `firing` after fault start | 5 min 30 s | 5 min 33 s | 5 min 59 s | 6 min 4 s |
+| `inactive` after faults stopped | 4 min 39 s | 4 min 47 s | 3 min 43 s | 3 min 48 s |
+| Time in `firing` | 7 min 10 s | 7 min 15 s | 5 min 45 s | 5 min 45 s |
+| Healthy recovery requests | 560 | 580 | 450 | 460 |
+| Other alerts | No state change | No state change | No state change | No state change |
+
+Run 2 timestamps (UTC): 5xx fault 07:09:52 to 07:17:53, `pending` first logged 07:10:25,
+`firing` 07:15:25, `inactive` 07:22:40. Latency fault 07:36:35 to 07:44:36, `pending`
+07:37:39, `firing` 07:42:39, `inactive` 07:48:24.
+
+**Reading:** every run 2 figure is within 8 s of the matching run 1 figure, inside the
+resolution of about 20 s (15 s rule evaluation plus 5 s polling), so the alert behaviour
+is consistent across the two images. This is not proof that the two are identical.
+
+**Limitations:** one run per alert per image; synthetic constant traffic in an isolated
+lab; recovery depends on the healthy traffic sent afterwards because of the 5-minute rate
+window; `ReliantOpsAPIDown` was not re-run; no Alertmanager; not production MTTD or MTTR.
+
+**Evidence sources:** `lab/alert-experiments/results/5xx-run2-*.txt` and
+`latency-run2-*.txt` (commit `fb7a61a`).
