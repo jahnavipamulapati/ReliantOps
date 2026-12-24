@@ -17,7 +17,7 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 | 8 | Image vulnerabilities: Trivy | Partial: pinned scanner, image and repository scans recorded, Trivy gate in CI; no remediation of findings, no Git history scan |
 | 9 | Credential protection: secrets management | Partial: local env-file separation only |
 | 10 | Data recovery: backup and restore | Partial: backup and restore into a throwaway server verified 2026-12-23 (scripts and runbook, commit `29799ec`); restore into the live Compose database not tested; no schedule or off-machine copy |
-| 11 | Incident investigation: AI-assisted analysis | Not started; zero-cost approach to be decided |
+| 11 | Incident investigation: AI-assisted analysis | Done in a rule-based form, without AI: read-only incident summary script checked against two lab alerts (2026-12-24, commit `5741da4`); no AI model is used and no cause is confirmed automatically |
 | 12 | AWS application deployment | Deferred by decision on 2026-12-10 (zero-cost budget) |
 
 ## Gaps found along the way
@@ -64,9 +64,9 @@ telling the owner first. An item is Done only when its evidence is recorded in
 | Mon 2026-12-28 | Deploy the API and database on the cluster | Health checks pass | Done early on 2026-12-24 (commit `cdb4f0e`) |
 | Tue 2026-12-29 | Helm chart for the same deployment | Install and upgrade work | Done early on 2026-12-24 (commit `023f879`) |
 | Wed 2026-12-30 | Kubernetes buffer and evidence | Evidence recorded | Done early on 2026-12-24: evidence recorded, including a short failure test |
-| Thu 2026-12-31 | Incident-summary script, part 1 | Collects alert state, metrics and logs | Planned |
-| Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Planned |
-| Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate in CI; rebuild checks | Committed | Planned |
+| Thu 2026-12-31 | Incident-summary script, part 1 | Collects alert state, metrics and logs | Done early on 2026-12-24 (commit `5741da4`) |
+| Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Done early on 2026-12-24: both reports match the recorded lab alerts of 2026-12-23 |
+| Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate and `helm lint` in CI; rebuild checks | Committed | Planned |
 | Sun 2027-01-03 | Architecture diagram, runbooks, troubleshooting guide | In the repository | Planned |
 | Mon 2027-01-04 | README final pass, dated Grafana screenshots, alert recording, interview pack | Showcase assets ready | Planned |
 | Tue 2027-01-05 | Pre-publication clean-up, final test and CI run, decision on going public | Clean report | Planned |
