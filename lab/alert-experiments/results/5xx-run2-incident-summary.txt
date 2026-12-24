@@ -1,0 +1,29 @@
+INCIDENT SUMMARY
+Window: 2026-12-23T07:05:00Z to 2026-12-23T07:25:00Z (all times UTC)
+
+1. ALERTS
+  ReliantOpsHigh5xxRate: pending from 07:10:30, last seen 07:15:15
+  ReliantOpsHigh5xxRate: firing from 07:15:30, last seen 07:22:30
+
+2. NUMBERS (5-minute averages from Prometheus, without /metrics)
+  request rate             start 0.21/s, highest 2.00/s at 07:19:45, end 1.10/s
+  5xx share                start 0.0%, highest 100.0% at 07:15:00, end 0.0%
+  slower than 1 s          start 0.0%, highest 0.0% at 07:08:30, end 0.0%
+  most 5xx: /lab/5xx (about 952)
+
+3. API LOGS
+  requests: 1780, 5xx responses: 960
+  first 5xx 2026-12-23T07:09:53Z, last 5xx 2026-12-23T07:17:52Z
+  960 x /lab/5xx (503)
+
+4. HEALTH WHEN THIS REPORT WAS MADE (2026-12-24T09:54:21Z)
+  not checked
+
+5. CHECK NEXT (fixed rules, not a confirmed cause)
+  - Most 5xx responses came from /lab/5xx (503): 960 of 960. Check the code behind that path and any recent change to it.
+
+6. LIMITS
+  - Alert times are accurate to about 15 s; 'last seen' is the last sample, not the exact end.
+  - Counts marked 'about' are Prometheus estimates; log counts are exact for the lines still kept.
+  - Logs do not record how long a request took.
+  - Section 4 describes now, which may differ from the time of the incident.
