@@ -1,0 +1,59 @@
+# Runs "alembic upgrade head" once with the same image as the API.
+# The alembic-files ConfigMap is generated from the repository's own files.
+# A new migration must be added to that ConfigMap and to "items" below.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrate
+  namespace: reliantops
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        app: db-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: alembic
+          image: docker.io/library/reliantops-api:0.1
+          imagePullPolicy: Never
+          workingDir: /migrate
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: db-credentials, key: DATABASE_URL}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: alembic-files
+              mountPath: /migrate
+              readOnly: true
+      volumes:
+        - name: alembic-files
+          configMap:
+            name: alembic-files
+            items:
+              - key: alembic.ini
+                path: alembic.ini
+              - key: env.py
+                path: migrations/env.py
+              - key: 3fab77afbf8b_create_services_table.py
+                path: migrations/versions/3fab77afbf8b_create_services_table.py
