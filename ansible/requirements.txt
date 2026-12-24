@@ -1,0 +1,11 @@
+# Ansible control-node dependencies, pinned from the environment tested on 2026-12-24.
+# Install: python3 -m venv ~/venvs/ansible && ~/venvs/ansible/bin/pip install -r ansible/requirements.txt
+ansible-core==2.21.7
+cffi==2.1.1
+cryptography==51.0.1
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+packaging==26.4
+pycparser==3.12
+PyYAML==6.0.5
+resolvelib==1.2.1

@@ -1,0 +1,46 @@
+---
+# Node baseline for the local ReliantOps lab node (scenario: inconsistent server configuration).
+# Target: this machine, through a local connection. Needs no sudo, SSH or AWS, and writes only
+# under node_root (default ~/reliantops-node).
+# Run:    ~/venvs/ansible/bin/ansible-playbook -i ansible/inventory.ini ansible/node-baseline.yml
+# Drift:  add --check --diff to see what would change without changing anything.
+- name: Apply the ReliantOps node baseline
+  hosts: nodes
+  gather_facts: false
+  vars:
+    node_root: "{{ lookup('env', 'HOME') }}/reliantops-node"
+    node_role: local-lab
+    api_url: http://127.0.0.1:8000
+    prometheus_url: http://127.0.0.1:9090
+    grafana_url: http://127.0.0.1:3000
+    healthcheck_timeout_seconds: 5
+    node_dirs:
+      - "{{ node_root }}"
+      - "{{ node_root }}/conf"
+      - "{{ node_root }}/bin"
+      - "{{ node_root }}/logs"
+  tasks:
+    - name: Ensure the node directories exist
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0750"
+      loop: "{{ node_dirs }}"
+
+    - name: Write the node settings file (non-secret settings only)
+      ansible.builtin.template:
+        src: node.conf.j2
+        dest: "{{ node_root }}/conf/node.conf"
+        mode: "0640"
+
+    - name: Install the health check script
+      ansible.builtin.template:
+        src: healthcheck.sh.j2
+        dest: "{{ node_root }}/bin/healthcheck.sh"
+        mode: "0750"
+
+    - name: Verify the API answers (read-only check, runs even with --check)
+      ansible.builtin.uri:
+        url: "{{ api_url }}/health"
+        status_code: 200
+      check_mode: false
