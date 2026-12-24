@@ -1,0 +1,68 @@
+# Hooks: run after the first install and before every upgrade.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alembic-files
+  annotations:
+    helm.sh/hook: post-install,pre-upgrade
+    helm.sh/hook-weight: "-1"
+    helm.sh/hook-delete-policy: before-hook-creation
+data:
+  alembic.ini: {{ required "pass alembic.ini with --set-file migration.alembicIni" .Values.migration.alembicIni | toJson }}
+  env.py: {{ required "pass env.py with --set-file migration.envPy" .Values.migration.envPy | toJson }}
+  {{ .Values.migration.revision }}.py: {{ required "pass the version file with --set-file migration.versionPy" .Values.migration.versionPy | toJson }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-migrate
+  annotations:
+    helm.sh/hook: post-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 180
+  template:
+    metadata:
+      labels:
+        app: db-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        {{- include "reliantops.podSecurity" . | nindent 8 }}
+      containers:
+        - name: alembic
+          image: {{ .Values.api.image }}
+          imagePullPolicy: {{ .Values.api.imagePullPolicy }}
+          workingDir: /migrate
+          command: ["alembic", "upgrade", "head"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.credentialsSecret }}
+                  key: DATABASE_URL
+          resources:
+            {{- toYaml .Values.migration.resources | nindent 12 }}
+          securityContext:
+            readOnlyRootFilesystem: true
+            {{- include "reliantops.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - name: alembic-files
+              mountPath: /migrate
+              readOnly: true
+      volumes:
+        - name: alembic-files
+          configMap:
+            name: alembic-files
+            items:
+              - key: alembic.ini
+                path: alembic.ini
+              - key: env.py
+                path: migrations/env.py
+              - key: {{ .Values.migration.revision }}.py
+                path: migrations/versions/{{ .Values.migration.revision }}.py

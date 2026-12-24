@@ -1,0 +1,30 @@
+# Object names are fixed (api, db), so install one release per namespace.
+# This Secret must already exist in the namespace. Never put its values here.
+# Keys: POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, DATABASE_URL
+credentialsSecret: db-credentials
+
+api:
+  image: docker.io/library/reliantops-api:0.1
+  # Loaded with "kind load"; never pulled from a registry.
+  imagePullPolicy: Never
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+
+db:
+  image: docker.io/library/postgres@sha256:3950ad7c3148ca2175ef1b6c36c9efbf78957ae8fbe8b3a5d7c35af50500382f
+  storage: 1Gi
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+
+# File contents come from the repository through --set-file.
+migration:
+  revision: 3fab77afbf8b_create_services_table
+  alembicIni: ""
+  envPy: ""
+  versionPy: ""
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
