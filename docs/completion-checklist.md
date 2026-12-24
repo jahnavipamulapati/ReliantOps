@@ -1,6 +1,6 @@
 # ReliantOps: Completion Checklist
 
-Last updated: 2026-12-19. Source of truth for evidence is `docs/metrics-and-evidence.md`;
+Last updated: 2026-12-24. Source of truth for evidence is `docs/metrics-and-evidence.md`;
 this file tracks what remains. An item is marked Done only when its evidence is recorded there.
 
 ## Original scenarios
@@ -13,7 +13,7 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 | 4 | Infrastructure recreated with Terraform | Partial: network foundation only; validate and recreate test not done |
 | 5 | Release validated by CI/CD | Partial: tests on pinned versions, Compose validation, image build, promtool, Trivy gate (green run 2026-12-23); no Terraform check or delivery step |
 | 6 | Inconsistent server configuration: Ansible | Done (one local node: idempotent second run, drift detected and repaired, 2026-12-24, commit `6d27c59`); remote hosts and several nodes not tested |
-| 7 | Orchestration: Kubernetes and Helm | Not started |
+| 7 | Orchestration: Kubernetes and Helm | Done (local single-node `kind` cluster: health checks pass, Helm install and one replica-count upgrade work, 2026-12-24, commits `cdb4f0e` and `023f879`); Helm rollback, application version upgrades and several nodes not tested |
 | 8 | Image vulnerabilities: Trivy | Partial: pinned scanner, image and repository scans recorded, Trivy gate in CI; no remediation of findings, no Git history scan |
 | 9 | Credential protection: secrets management | Partial: local env-file separation only |
 | 10 | Data recovery: backup and restore | Partial: backup and restore into a throwaway server verified 2026-12-23 (scripts and runbook, commit `29799ec`); restore into the live Compose database not tested; no schedule or off-machine copy |
@@ -60,10 +60,10 @@ telling the owner first. An item is Done only when its evidence is recorded in
 | Thu 2026-12-24 | PostgreSQL backup and restore test | Restore verified, evidence recorded | Done early on 2026-12-23 (commit `29799ec`); live-volume restore not tested |
 | Fri 2026-12-25 | Ansible part 1: install, inventory, first playbook | Playbook runs on a local target | Done early on 2026-12-24 (commit `6d27c59`) |
 | Sat 2026-12-26 | Ansible part 2: repeat-run check | Second run shows no changes | Done early on 2026-12-24: second run changed=0; drift detected and repaired |
-| Sun 2026-12-27 | Kubernetes prep: install kind, memory plan with Compose stopped | Cluster starts | Planned |
-| Mon 2026-12-28 | Deploy the API and database on the cluster | Health checks pass | Planned |
-| Tue 2026-12-29 | Helm chart for the same deployment | Install and upgrade work | Planned |
-| Wed 2026-12-30 | Kubernetes buffer and evidence | Evidence recorded | Planned |
+| Sun 2026-12-27 | Kubernetes prep: install kind, memory plan with Compose stopped | Cluster starts | Done early on 2026-12-24 (`kind` v0.33.0, `helm` v4.3.3) |
+| Mon 2026-12-28 | Deploy the API and database on the cluster | Health checks pass | Done early on 2026-12-24 (commit `cdb4f0e`) |
+| Tue 2026-12-29 | Helm chart for the same deployment | Install and upgrade work | Done early on 2026-12-24 (commit `023f879`) |
+| Wed 2026-12-30 | Kubernetes buffer and evidence | Evidence recorded | Done early on 2026-12-24: evidence recorded, including a short failure test |
 | Thu 2026-12-31 | Incident-summary script, part 1 | Collects alert state, metrics and logs | Planned |
 | Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Planned |
 | Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate in CI; rebuild checks | Committed | Planned |
