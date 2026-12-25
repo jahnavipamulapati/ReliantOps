@@ -1,357 +1,125 @@
 # ReliantOps
-## Cloud Infrastructure & Application Reliability Platform
 
-ReliantOps is a hands-on cloud and infrastructure operations project designed to demonstrate practical skills in cloud infrastructure management, automation, monitoring, deployment, troubleshooting, and reliability engineering.
+A small service-catalogue API, and everything needed to run it reliably: automated checks,
+monitoring, alerts, backups, a Kubernetes deployment and tested runbooks.
 
-## Project Objective
+The application is simple on purpose. The project is about **operating** it: how it is built,
+checked, watched, broken and brought back.
 
-The objective is to build and operate a cloud-native application platform while learning and implementing real-world CloudOps, DevOps, and Site Reliability Engineering practices.
+> Everything runs on one laptop. Results come from local tests and planned drills, not from
+> production, and each one is recorded with its limits in the
+> [evidence file](docs/metrics-and-evidence.md).
 
-The project combines application development with infrastructure automation, observability, incident management, security, and reliability engineering.
+## How it fits together
 
-## Key Project Achievements
+```mermaid
+flowchart LR
+    user["User"] -->|"requests"| api["FastAPI API"]
+    api <-->|"SQL"| db[("PostgreSQL")]
+    api -->|"metrics"| prom["Prometheus<br/>3 alert rules"]
+    prom -->|"graphs"| graf["Grafana<br/>dashboard"]
+    prom -->|"alerts, metrics"| script["Incident<br/>summary script"]
+    api -->|"logs, health"| script
+```
 
-### Testing and Quality
-- **18 automated tests passed**.
-- **99.29% code coverage**, exceeding the configured **90% coverage threshold**.
-- 100% coverage across service routes, main application, models, schemas, and database session.
+More detail: [architecture](docs/architecture.md).
 
-### Infrastructure and Automation
-- Implemented Terraform configuration for an AWS networking foundation covering **7 AWS resource types**.
-- Implemented a GitHub Actions CI workflow; **workflow run #10 passed** after resolving Compose environment configuration.
-- Docker image built in **47.3 seconds**, with an image size of approximately **278 MB**.
+![Grafana dashboard with API health, request rate, responses, latency, memory and CPU](docs/images/grafana-dashboard.png)
 
-### Monitoring and Reliability
-- Implemented **3 Prometheus alert rules**.
-- Validated **3 alert-rule simulation scenarios**.
-- Built a Grafana overview dashboard with **7 panels**.
-- Verified the API-down alert lifecycle from target-down detection through firing, recovery, and alert inactivity.
-- Verified database persistence across container restarts and database recovery without restarting the API.
-- Operated a local Docker Compose stack with **4 services/containers**: API, PostgreSQL, Prometheus, and Grafana.
+*The Grafana dashboard on 2026-12-25 during 10 minutes of synthetic test traffic.*
 
-Metrics represent local development and validation evidence, not production performance or availability measurements.
+## What it includes
 
-## Technology Stack
-
-### Implemented
-- Operating System: Ubuntu Linux (WSL2)
-- Programming Language: Python 3.12
-- API Framework: FastAPI
-- ASGI Server: Uvicorn
-- Database: PostgreSQL 16
-- ORM: SQLAlchemy 2.x
-- Database Migrations: Alembic
-- Database Driver: Psycopg 3
-- Data Validation: Pydantic
-- Version Control: Git and GitHub
-- Python Package Management: pip and virtual environments
-- Containerization: Docker
-- Container Orchestration (local): Docker Compose
-- Infrastructure as Code: Terraform
-- Cloud Infrastructure: AWS networking foundation
-- CI/CD: GitHub Actions
-- Monitoring and Observability: Prometheus and Grafana
-
-### Planned
-- Cloud application deployment on AWS
-- Configuration Management: Ansible
-- Container Orchestration: Kubernetes and Helm
-- Security scanning and hardening: Trivy
-- Advanced secrets management
-- AI-assisted operational analysis
-
-## Current Implementation
-
-### 1. FastAPI Application Foundation
-
-- Created a Python project using the `src/` package layout.
-- Configured the project using `pyproject.toml`.
-- Created and activated a Python virtual environment.
-- Installed ReliantOps as an editable Python package.
-- Initialized the FastAPI application.
-- Configured Uvicorn for local application execution.
-- Implemented application health-check functionality.
-- Enabled interactive API documentation through Swagger UI.
-
-### 2. PostgreSQL Database Integration
-
-- Installed and configured PostgreSQL locally on Ubuntu.
-- Created the ReliantOps application database and database user.
-- Configured database connectivity using SQLAlchemy.
-- Implemented database session management.
-- Configured environment-based database connection settings.
-- Created the Service database model.
-- Initialized Alembic for database migration management.
-- Generated and applied the initial database migration.
-
-### 3. Service Management API
-
-Implemented REST API operations for service management:
-
-- Create a service.
-- Retrieve a service by ID.
-- List all services.
-- Update service details.
-- Delete a service.
-
-Additional functionality:
-- Pydantic request and response validation.
-- Duplicate service-name handling.
-- HTTP 404 handling for nonexistent services.
-- HTTP 422 validation error handling.
-- Database transaction rollback and error handling.
-
-### 4. Health Checks
-
-- Application health endpoint.
-- Database connectivity health endpoint using a database query.
-
-### 5. Automated Testing and Code Coverage
-
-- Implemented automated API tests.
-- Configured pytest for test execution.
-- Configured code coverage measurement.
-- Used a separate test database to isolate testing from development data.
-- Verified API functionality and error-handling behavior through automated tests.
-
-**Current test result:** 14 tests passed with 93% code coverage.
-
-### 6. Docker Containerization
-
-- Created a Dockerfile for packaging the ReliantOps API.
-- Built the ReliantOps Docker image.
-- Configured the application to run inside a Docker container.
-- Used a Python 3.12 slim base image.
-- Installed application dependencies during image building.
-- Configured the container to run Uvicorn.
-
-### 7. Docker Compose Deployment
-
-- Configured the API and PostgreSQL as separate Compose services.
-- Created a Compose-managed application network.
-- Configured environment variables through a local environment file.
-- Implemented a PostgreSQL health check.
-- Configured API startup dependency on database health.
-- Used a Docker named volume for PostgreSQL persistence.
-- Restricted host API port exposure to `127.0.0.1:8000`.
-- Kept the PostgreSQL port internal to the Compose network.
-
-### 8. Container Operations and Recovery
-
-Practiced Docker operational workflows:
-
-- Starting and stopping containers.
-- Reviewing container status.
-- Inspecting application and database logs.
-- Restarting application and database containers.
-- Recreating containers using Docker Compose.
-- Verifying API health after restarts.
-- Testing database persistence after container removal and recreation.
-- Using Docker resource statistics to observe container CPU, memory, network, block I/O, and process usage.
-
-### 9. Container Persistence and Resource Observations
-
-- Verified that PostgreSQL data persisted after Compose containers were removed and recreated without deleting the named volume.
-- Verified that application records remained available after database container recreation.
-- Observed container resource utilization using `docker stats`.
-
-Resource observations were captured during an idle state and are baseline snapshots, not load-test results or performance benchmarks.
-
-## Available Endpoints
-
-| Method | Endpoint | Purpose |
+| Area | What was built | Where |
 |---|---|---|
-| GET | `/health` | Application health |
-| GET | `/health/database` | Database connectivity |
-| POST | `/api/v1/services/` | Create a service |
-| GET | `/api/v1/services/` | List services |
-| GET | `/api/v1/services/{service_id}` | Retrieve a service |
-| PUT | `/api/v1/services/{service_id}` | Update a service |
-| DELETE | `/api/v1/services/{service_id}` | Delete a service |
-| GET | `/docs` | Interactive Swagger UI |
+| Application | FastAPI and PostgreSQL, 33 automated tests, 99.29% coverage of the API code | [`app/`](app), [`tests/`](tests) |
+| Containers | Docker Compose stack, non-root API image, images pinned by digest | [`compose.yaml`](compose.yaml), [`Dockerfile`](Dockerfile) |
+| CI | Tests, Compose, Terraform and Helm checks, image build, alert rule tests, Trivy scan | [workflow](.github/workflows/reliantops-ci.yml) |
+| Monitoring | Prometheus with 3 alert rules, Grafana dashboard with 7 panels | [`monitoring/`](monitoring), [`dashboard/`](dashboard) |
+| Kubernetes | Manifests and a Helm chart, tested on a local single-node cluster | [`infrastructure/kubernetes/`](infrastructure/kubernetes), [`infrastructure/helm/`](infrastructure/helm/reliantops) |
+| Configuration | Ansible baseline that finds and repairs changed settings on one local node | [`ansible/`](ansible) |
+| Cloud network | Terraform code for an AWS network; the application is not deployed to AWS | [`infrastructure/terraform/`](infrastructure/terraform) |
+| Operations | Backup and restore check, incident summary script, one runbook per alert | [`scripts/`](scripts), [runbooks](docs/runbooks) |
 
-## Run Locally
+## What happened when things were broken on purpose
 
-### Prerequisites
+| Test | Result |
+|---|---|
+| API stopped | Critical alert after 83 s; healthy 3 s after the runbook fix was started |
+| API returning errors | Alert after about 5 min 30 s; the rule waits 5 minutes to ignore short spikes |
+| Database stopped on Kubernetes | API taken out of traffic after 33 s without a restart; ready again 6 s after the database returned |
+| API pod deleted on Kubernetes | Replacement ready in 11 s |
+| Database restored from a backup | 10,000 test rows restored to a separate server; row count and checksum matched |
 
-- Ubuntu Linux or Ubuntu WSL2
-- Python 3.12
-- PostgreSQL 16
-- Project dependencies installed
-- Local `.env` configuration containing `DATABASE_URL`
+![The ReliantOpsAPIDown alert firing in Prometheus](docs/images/alert-firing.png)
 
-From the project root:
+*The critical alert firing on 2026-12-25, after the API was stopped on purpose.*
 
-```bash
-source app/.venv/bin/activate
-uvicorn reliantops.main:app --reload
-```
+The API drill also exposed a mistake: the incident script pointed at the database when only the API
+was down. It was corrected and covered by a test. The full record, with limits, is in
+[reliability testing](docs/reliability-testing.md).
 
-Open these URLs in your browser:
+## Run it
 
-- Application health: http://127.0.0.1:8000/health
-- Database health: http://127.0.0.1:8000/health/database
-- Swagger UI: http://127.0.0.1:8000/docs
-
-Stop the development server with `Ctrl+C`.
-
-**Security note:** The `.env` file contains local configuration and must not be committed to Git.
-
-## Run with Docker Compose
-
-### Prerequisites
-
-- Docker Desktop with WSL2 integration enabled, or a Linux Docker Engine installation
-- Docker Compose
-- Local Docker environment configuration file (`.env.docker`)
-
-### Start the application
-
-From the project root:
+You need Git, Docker with Compose, `curl` and `openssl`, on Linux or Windows with WSL2. Ports 3000,
+8000 and 9090 must be free. Run these commands from the project root:
 
 ```bash
-docker compose up -d --build
+bash scripts/create-local-env.sh          # settings files with random passwords
+docker compose up -d --build              # API, PostgreSQL, Prometheus, Grafana
+docker compose run --rm --no-deps \
+  -v "$PWD/alembic.ini:/migrate/alembic.ini:ro" \
+  -v "$PWD/migrations:/migrate/migrations:ro" \
+  -w /migrate api alembic upgrade head    # create the database tables
 ```
 
-### Verify container status
+Check that it works by adding a service and listing it:
 
 ```bash
-docker compose ps
+curl -s http://localhost:8000/health/database
+curl -s -X POST http://localhost:8000/api/v1/services/ \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "billing", "environment": "dev", "status": "healthy"}'
+curl -s http://localhost:8000/api/v1/services/
 ```
 
-### View application logs
+| Page | Address |
+|---|---|
+| API documentation | <http://localhost:8000/docs> |
+| Alerts | <http://localhost:9090/alerts> |
+| Dashboard | <http://localhost:3000> (user `admin`, password in `.env`) |
+
+If something does not work, see [troubleshooting](docs/troubleshooting.md).
+
+## Remove it
 
 ```bash
-docker compose logs -f api
+docker compose stop       # pause; nothing is removed
+docker compose down       # remove the containers, keep the data
 ```
 
-To view database logs:
+To delete the data as well, use `docker compose down -v`. **This permanently deletes the database,
+dashboard and metrics volumes**, so take a backup first with `bash scripts/backup-postgres.sh`.
 
-```bash
-docker compose logs -f db
-```
+If you also created the local Kubernetes cluster, `kind delete cluster --name reliantops` removes it
+and its data.
 
-### Verify application health
+## Honest limits
 
-- Application health: http://127.0.0.1:8000/health
-- Database health: http://127.0.0.1:8000/health/database
-- Swagger UI: http://127.0.0.1:8000/docs
+- One laptop, one database, no high availability, and no production traffic.
+- Alerts are visible in Prometheus, but there is no Alertmanager, so nobody is notified.
+- CI checks and builds the project. It does not deploy it.
+- Automatic recovery from an application crash was not demonstrated.
+- The incident summary script uses fixed rules, not AI, and does not confirm a cause.
+- Trivy results are dated snapshots. CI fails only on high or critical findings that have a fix.
 
-### Stop and start services
+Deploying to AWS was [deferred](docs/decisions/ADR-004-aws-deployment-architecture.md) to keep the
+cost at zero. Design decisions are recorded in [`docs/decisions/`](docs/decisions).
 
-Stop the services:
+## License
 
-```bash
-docker compose stop
-```
-
-Start the existing services again:
-
-```bash
-docker compose start
-```
-
-### Remove containers and network
-
-```bash
-docker compose down
-```
-
-The default `docker compose down` command does not delete the PostgreSQL named volume, so database data persists when the containers are recreated.
-
-**Warning:** Removing volumes with `docker compose down -v` deletes the Compose-managed database volume and its stored data. Use this only when intentionally resetting the database.
-
-### Security considerations
-
-- The API is published on `127.0.0.1:8000`, rather than all host network interfaces.
-- PostgreSQL is not published to the host and is accessible through the internal Compose network.
-- `.env.docker` contains local configuration and must not be committed.
-- `.env.docker` is excluded from the Docker build context through `.dockerignore`.
-- Container resource limits have not yet been configured.
-- Running the application container as a non-root user is a planned hardening improvement.
-
-## Key Learning Areas
-
-- Linux system administration
-- Networking fundamentals
-- Python application development
-- REST API development
-- PostgreSQL database management
-- Database migrations
-- Automated testing and code coverage
-- Docker image building
-- Docker container management
-- Docker Compose service orchestration
-- Container networking and port exposure
-- Persistent storage and volumes
-- Container health checks
-- Container logs and resource monitoring
-- Infrastructure provisioning
-- Application deployment
-- CI/CD automation
-- Infrastructure monitoring
-- Incident investigation and troubleshooting
-- Security and configuration management
-- Reliability engineering and operational documentation
-
-## Project Roadmap
-
-### Completed
-- Application foundation and Service Management REST API.
-- PostgreSQL integration and database migrations.
-- Automated testing and coverage enforcement.
-- Docker image creation and Docker Compose deployment.
-- Container persistence, health checks, recovery, and operational observations.
-- Terraform AWS networking foundation.
-- GitHub Actions CI workflow.
-- Prometheus monitoring and metrics scraping.
-- Grafana datasource and overview dashboard.
-- Prometheus alert rules and alert simulation testing.
-- API-down alert lifecycle verification.
-- Reliability evidence and operational documentation.
-
-### Next
-- Deploy the application infrastructure and services on AWS.
-- Implement configuration management using Ansible.
-- Introduce Kubernetes and Helm.
-- Add security scanning and hardening.
-- Expand operational reliability testing and evidence collection.
-- Explore AI-assisted operational analysis.
-
-## Project Status
-
-**Current phase:** Cloud Infrastructure, CI/CD, Monitoring, and Reliability Engineering
-
-### Completed
-- Initial development environment setup.
-- Python project structure and FastAPI application.
-- PostgreSQL integration, SQLAlchemy models, and Alembic migrations.
-- Service Management REST API and CRUD/error-handling verification.
-- Application and database health checks.
-- Automated API testing and separate test database configuration.
-- **18 passing tests with 99.29% code coverage** and a 90% coverage threshold.
-- Dockerfile and Docker image build.
-- Docker Compose API and PostgreSQL deployment.
-- PostgreSQL health check and API startup dependency.
-- Docker named-volume persistence verification.
-- Container restart and recreation recovery testing.
-- Container logs and resource usage observation.
-- Localhost-only API port exposure and database port isolation.
-- Terraform AWS networking foundation.
-- GitHub Actions CI workflow, with successful workflow run #10.
-- Prometheus metrics collection and scraping.
-- Grafana datasource configuration and 7-panel overview dashboard.
-- 3 Prometheus alert rules.
-- 3 alert-rule simulation scenarios passed.
-- API-down alert lifecycle verification.
-- Final local stack verification with API, PostgreSQL, Prometheus, and Grafana.
-- Metrics, reliability evidence, and operational documentation.
-
-### Next Focus
-AWS application deployment, Ansible configuration management, Kubernetes/Helm, security hardening, and AI-assisted operational analysis.
-
-Project metrics reflect verified development and test evidence. Production uptime, load/performance benchmarks, measured MTTR/MTTD, cost savings, and automation time savings have not yet been established.
+[MIT](LICENSE)
 
 ## Author
 
-Jahnavi
+Jahnavi Pamulapati

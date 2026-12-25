@@ -1,0 +1,9 @@
+2026-12-25T05:02:07Z  START healthy, alert inactive
+2026-12-25T05:02:09Z  API STOPPED on purpose
+2026-12-25T05:02:30Z  alert pending after 21s
+2026-12-25T05:03:32Z  alert firing after 83s
+status=exited exit=0 oom=false restarts=0
+2026-12-25T05:03:33Z  FIX started: docker compose up -d api
+2026-12-25T05:03:36Z  health/database HTTP 200 after 3s
+2026-12-25T05:04:01Z  alert inactive after 28s
+2026-12-25T05:04:01Z  END
