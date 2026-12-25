@@ -9,7 +9,7 @@ set -euo pipefail
 DUMP="${1:?usage: restore-check.sh <dump> <roles.sql> [--keep]}"
 ROLES="${2:?usage: restore-check.sh <dump> <roles.sql> [--keep]}"
 KEEP="${3:-}"
-IMAGE="${PG_IMAGE:-postgres:16}"
+IMAGE="${PG_IMAGE:-postgres:16.16@sha256:3950ad7c3148ca2175ef1b6c36c9efbf78957ae8fbe8b3a5d7c35af50500382f}"
 DB="${RESTORE_DB:-reliantops_db}"
 OWNER="${RESTORE_OWNER:-reliantops_user}"
 NAME="restore-check-$(date -u +%H%M%S)-$$"

@@ -21,7 +21,7 @@ services:
 
   prometheus:
     restart: unless-stopped
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
@@ -34,7 +34,7 @@ services:
 
   grafana:
     restart: unless-stopped
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     ports:
       - "127.0.0.1:3000:3000"
     environment:
@@ -48,7 +48,7 @@ services:
 
   db:
     restart: unless-stopped
-    image: postgres:16
+    image: postgres:16.16@sha256:3950ad7c3148ca2175ef1b6c36c9efbf78957ae8fbe8b3a5d7c35af50500382f
     env_file:
       - .env.docker
     volumes:
