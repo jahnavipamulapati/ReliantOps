@@ -1,0 +1,30 @@
+INCIDENT SUMMARY
+Window: 2026-12-25T04:53:32Z to 2026-12-25T05:03:32Z (all times UTC)
+
+1. ALERTS
+  ReliantOpsAPIDown: pending from 05:02:32, last seen 05:03:17
+  ReliantOpsAPIDown: firing from 05:03:32, last seen 05:03:32 (still active at the end of the window)
+
+2. NUMBERS (5-minute averages from Prometheus, without /metrics)
+  request rate             start 0.03/s, highest 0.04/s at 05:02:02, end 0.03/s
+  5xx share                start 0.0%, highest 0.0% at 04:53:32, end 0.0%
+  slower than 1 s          start 0.0%, highest 0.0% at 04:53:32, end 0.0%
+
+3. API LOGS
+  requests: 20, 5xx responses: 0
+
+4. HEALTH WHEN THIS REPORT WAS MADE (2026-12-25T05:03:32Z)
+  /health: no answer
+  /health/database: no answer
+  container: exited, started 2026-12-25T04:14:30Z
+
+5. CHECK NEXT (fixed rules, not a confirmed cause)
+  - Prometheus could not reach the API. Check that the container is running, then its last log lines (container now: exited, started 2026-12-25T04:14:30Z).
+  - The database check fails now (no answer). Check PostgreSQL first.
+  Runbook: docs/runbooks/api-down.md
+
+6. LIMITS
+  - Alert times are accurate to about 15 s; 'last seen' is the last sample, not the exact end.
+  - Counts marked 'about' are Prometheus estimates; log counts are exact for the lines still kept.
+  - Logs do not record how long a request took.
+  - Section 4 describes now, which may differ from the time of the incident.

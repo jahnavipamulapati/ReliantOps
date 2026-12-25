@@ -91,6 +91,26 @@ def test_report_for_latency_alert(monkeypatch, capsys):
     assert "slow but mostly not failing" in text
 
 
+def test_report_for_api_down_alert(monkeypatch, capsys):
+    alerts = [alert("ReliantOpsAPIDown", "firing", 600)]
+    _, text = run(monkeypatch, capsys, fake_prometheus(alerts), [])
+    assert "Prometheus could not reach the API" in text
+    assert "Runbook: docs/runbooks/api-down.md" in text
+    assert "high-latency.md" not in text
+
+
+@pytest.mark.parametrize("api, expected", [("no answer", False), ("HTTP 200", True)])
+def test_postgres_is_blamed_only_if_the_api_answers(api, expected):
+    health = {"/health": api, "/health/database": "HTTP 503" if expected else "no answer"}
+    data = {"episodes": [("ReliantOpsAPIDown", "firing", 0, 0)], "logs": None, "health": health}
+    assert any("Check PostgreSQL first" in text for text in inc.suggest(data)) is expected
+
+
+def test_every_runbook_exists():
+    root = PATH.parents[1]
+    assert all((root / path).is_file() for path in inc.RUNBOOKS.values())
+
+
 def test_database_errors_are_suggested(monkeypatch, capsys):
     logs = ["2026-12-23T07:10:00Z 2026-12-23 07:10:00 | ERROR | reliantops.main | database_health_check_failed"]
     _, text = run(monkeypatch, capsys, fake_prometheus([]), logs)

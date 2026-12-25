@@ -33,6 +33,11 @@ SLOW = (
 ACCESS = re.compile(r'"[A-Z]+ (\S+) HTTP/[\d.]+" (\d{3})')
 APP_ERROR = re.compile(r"\| (?:ERROR|CRITICAL) \| [^|]+ \| (.*)")
 NA = "not available"
+RUNBOOKS = {
+    "ReliantOpsAPIDown": "docs/runbooks/api-down.md",
+    "ReliantOpsHigh5xxRate": "docs/runbooks/high-5xx-rate.md",
+    "ReliantOpsHighLatency": "docs/runbooks/high-latency.md",
+}
 
 
 def parse_time(text):
@@ -171,7 +176,9 @@ def suggest(data):
         return ["Prometheus did not answer, so start there: is it running and reachable?"]
     names = {e[0] for e in data["episodes"]}
     logs, health, out = data["logs"], data["health"] or {}, []
-    db_now = health.get("/health/database", "HTTP 200") != "HTTP 200"
+    # Only meaningful if the API itself answers; a stopped API says nothing about PostgreSQL.
+    db_now = (health.get("/health") == "HTTP 200"
+              and health.get("/health/database", "HTTP 200") != "HTTP 200")
     db_log = bool(logs) and any("database" in m for m in logs["messages"])
     if "ReliantOpsAPIDown" in names:
         out.append("Prometheus could not reach the API. Check that the container is running, "
@@ -247,6 +254,8 @@ def render(data):
         out += [f"  {key}: {value}" for key, value in data["health"].items()]
     out += ["", "5. CHECK NEXT (fixed rules, not a confirmed cause)"]
     out += [f"  - {text}" for text in suggest(data)]
+    seen = {e[0] for e in data["episodes"] or []}
+    out += [f"  Runbook: {path}" for name, path in RUNBOOKS.items() if name in seen]
     out += ["", "6. LIMITS",
             f"  - Alert times are accurate to about {STEP} s; 'last seen' is the last sample, not the exact end.",
             "  - Counts marked 'about' are Prometheus estimates; log counts are exact for the lines still kept.",
