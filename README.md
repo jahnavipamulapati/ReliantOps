@@ -22,7 +22,8 @@ flowchart LR
     api -->|"logs, health"| script
 ```
 
-More detail: [architecture](docs/architecture.md).
+More detail: [architecture](docs/architecture.md). The story, tool choices, and what
+broke and how I fixed it: [case study](docs/case-study.md).
 
 ![Grafana dashboard with API health, request rate, responses, latency, memory and CPU](docs/images/grafana-dashboard.png)
 
