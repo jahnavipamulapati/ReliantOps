@@ -74,9 +74,9 @@ Alembic will be used for database schema migrations.
 
 ## Implementation Status
 
-Not yet implemented.
+Implemented. PostgreSQL runs as a Docker Compose container with a named volume.
 
-The following components are planned:
+The components in use:
 
 - PostgreSQL
 - SQLAlchemy 2.x
