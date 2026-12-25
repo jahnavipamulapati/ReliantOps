@@ -1,9 +1,13 @@
 # ReliantOps — Metrics & Evidence Tracker
 
+> **How to read this file.** Section 8 holds the current results, and section 9 is the dated log
+> behind them. Sections 3, 4 and 11 to 13 are earlier records: they show what was true on their
+> date, and some gaps listed there were closed later.
+
 ## 1. Purpose
 
 This document is the central tracker for measurable outcomes, technical evidence,
-reliability experiments, automation improvements, and resume-worthy achievements
+reliability experiments, and automation improvements
 collected throughout the ReliantOps project.
 
 Metrics will be recorded continuously as modules are completed rather than
@@ -17,10 +21,10 @@ reconstructed at the end.
 - Distinguish configured capabilities from experimentally verified behavior.
 - Record limitations, failed experiments, and inconclusive results.
 - Do not use illustrative numbers as actual project achievements.
-- Revalidate metrics before including them in a resume.
+- Recheck metrics before presenting them.
 - Redact credentials, tokens, secrets, and sensitive information from evidence.
 
-## 3. Current Verified Outcomes
+## 3. Verified Outcomes up to 2026-12-23
 
 | Area | Result | Status | Evidence / Notes |
 |---|---|---|---|
@@ -45,7 +49,7 @@ reconstructed at the end.
 | High-5xx alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (two single runs, consistent) | `lab/alert-experiments/results/5xx-run1-*.txt` (2026-12-19) and `5xx-run2-*.txt` (2026-12-23, pinned image); see sections 13.4 and 13.5 |
 | High-latency alert lifecycle (lab) | inactive, pending, firing, inactive observed | Verified (two single runs, consistent) | `lab/alert-experiments/results/latency-run1-*.txt` (2026-12-19) and `latency-run2-*.txt` (2026-12-23, pinned image); see sections 13.4 and 13.5 |
 
-> Test count and coverage rechecked 2026-12-13; recheck again if the code changes before publication.
+> Earlier snapshot. The current test count, coverage and CI steps are in sections 8 and 9.
 
 ### Local Environment and Resource Observations — 2026-12-06
 
@@ -107,6 +111,9 @@ provisioning directory contained a Prometheus datasource configuration;
 this does not rule out datasources created manually in Grafana.
 
 ## 4. Module-by-Module Tracking
+
+> Snapshot of the early modules. Several items marked as not done here were completed later;
+> see sections 8 and 9.
 
 ### Modules 1–3: Foundation, API, Database and Containers
 
@@ -319,9 +326,9 @@ Use the following sources where applicable:
 Evidence must be reproducible wherever practical. Sensitive information must be
 redacted before evidence is stored or shared.
 
-## 8. Resume Metrics Ledger
+## 8. Current Results
 
-| Achievement / Metric | Current evidence | Resume readiness |
+| Result | Evidence | How far it can be claimed |
 |---|---|---|
 | Automated tests | 33 passed in CI, 2026-12-25 (18 for the API, 15 for the incident summary script) | Ready |
 | Test coverage | 99.29% of the `reliantops` package, CI run 2026-12-25; the scripts are not included | Ready |
@@ -334,7 +341,7 @@ redacted before evidence is stored or shared.
 | Automatic API crash recovery | Not observed | Do not claim |
 | Terraform provisioning improvement | No baseline | Pending measurement |
 | CI/CD pipeline speed | 1 min 58 s to 2 min 5 s in three runs on 2026-12-25, after the Terraform and Helm checks were added; not a systematic measurement | Pending measurement |
-| Live alert lifecycle (lab) | High-5xx: pending 29 s, firing 5 min 30 s, cleared 4 min 39 s after faults stopped. High-latency: pending 59 s, firing 5 min 59 s, cleared 3 min 43 s after faults stopped. Single runs, isolated lab, synthetic traffic, about ±20 s | Observation supported; do not present as MTTD/MTTR or production performance |
+| Live alert lifecycle (lab) | High-5xx: pending 29 s, firing 5 min 30 s, cleared 4 min 39 s after faults stopped. High-latency: pending 59 s, firing 5 min 59 s, cleared 3 min 43 s after faults stopped. First of two consistent runs (section 13.5), isolated lab, synthetic traffic, about ±20 s | Observation supported; do not present as MTTD/MTTR or production performance |
 | Kubernetes deployment (local) | API and PostgreSQL on a single-node `kind` cluster: health checks, memory limits, non-root containers, migration Job (2026-12-24, commit `cdb4f0e`) | Ready; always say local single-node |
 | Kubernetes failure test (local) | Database outage: API unready after 33 s with 0 restarts, ready 6 s after the database returned. Deleted pod replaced in 11 s. Single run | Observation supported; not zero downtime and not crash recovery |
 | Helm chart | Install and one upgrade from 1 to 2 replicas (2026-12-24, commit `023f879`); linted in CI | Ready; do not claim rollback or application version upgrades |
@@ -349,7 +356,7 @@ redacted before evidence is stored or shared.
 | Security findings remediated | No tracked results yet | Pending measurement |
 | AWS cost optimization | No measured results yet | Pending measurement |
 
-Only verified, revalidated outcomes should be converted into resume claims.
+Only verified results are presented as achievements.
 
 ## 9. Update Log
 
@@ -429,6 +436,7 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-23 / Backup and restore | Data round trip: the real `services` table is empty, so 10,000 synthetic rows were inserted into the throwaway copy only (2,000 NULL descriptions, 8,000 rows with non-ASCII text, fixed timestamps). An MD5 checksum over every column of every row, ordered by id, was `68556bbaf99e4b2a02cfb4ec6eeef723`. Backed up that copy (267,586 bytes, 0.36 s) and restored it into a second fresh container (0.91 s): row count, checksum, NULL and non-ASCII counts and the sequence state (10005, used) all matched. My first sequence comparison reported a failure only because a boolean converted to text reads `true` and not `t`; a direct comparison showed identical state. The real database still had 0 service rows afterwards |
 | 2026-12-23 / Backup and restore | Added `scripts/backup-postgres.sh`, `scripts/restore-check.sh` and `docs/runbooks/backup-restore.md` (commit `29799ec`). The backup script writes to partial files, checks that the dump can be listed and that the roles file holds no password text, then renames them. First run of both scripts on the real database: backup 1.26 s (dump 4,221 bytes), restore check 0.77 s with `alembic_version` 1 row, `services` 0 rows and revision `3fab77afbf8b`; the script removed its own throwaway container. Two backups of identical data have different SHA-256 values because the dump header carries a timestamp, so a checksum shows file integrity only. Syntax checked with `bash -n`; `shellcheck` was not installed and was not run |
 | 2026-12-23 / Backup and restore limits | One run on a small local database; not a recovery time or recovery point objective. Restoring into the live Compose volume, and the API reconnecting afterwards, were not tested. Backups are manual: no schedule, retention policy or off-machine copy. Large databases, concurrent writes during a backup and a corrupted dump were not tested. Backups are stored in `~/backups` outside the repository and contain data |
+| 2026-12-24 / Baseline note | WSL had restarted about 10 minutes before the session (uptime 10 minutes): all four containers were up, ports 8000, 9090 and 3000 returned HTTP 200 and no Prometheus recovery was needed. This is the third restart in a row without the mount error since the folder mount (commit `fa37f78`); three restarts are not proof that the problem is gone |
 | 2026-12-24 / Ansible | Installed `ansible-core` 2.21.7 in a dedicated virtual environment (`~/venvs/ansible`, 60 MB, outside the repository; Python 3.12.3) with nine packages pinned in `ansible/requirements.txt` (cffi 2.1.1, cryptography 51.0.1, Jinja2 3.1.6, MarkupSafe 3.0.4, packaging 26.4, pycparser 3.12, PyYAML 6.0.5, resolvelib 1.2.1 and ansible-core itself). A `CryptographyDeprecationWarning` about DSA, raised in Ansible's own SSH-agent code (not used here), prints at the start of every run. There is no `ansible.cfg`, because Ansible ignores a config file in a world-writable folder and every folder on the Windows-mounted drive looks world-writable from WSL |
 | 2026-12-24 / Ansible | Playbook `ansible/node-baseline.yml` (commit `6d27c59`) against one local target through a local connection (no sudo, SSH or AWS). It manages four directories (mode 0750), a settings file written from a template with non-secret settings only (mode 0640), a health check script (mode 0750) and one read-only check that the API answers. First run: `ok=4 changed=3 failed=0` in 6.42 s, and the script then reported OK for the API, the database, Prometheus and Grafana. Second run: `ok=4 changed=0 failed=0` in 6.26 s, and the modification times of the two managed files were identical before and after, to the nanosecond |
 | 2026-12-24 / Ansible | Drift test: the timeout in the settings file was changed by hand from 5 to 1 and the script mode from 0750 to 0777. A dry run (`--check --diff`) reported both with the exact differences and `changed=2`, and the files were still drifted afterwards. The repair run reported `changed=2` and restored both; a final run reported `changed=0`. Syntax checked with `--syntax-check`; `ansible-lint` was not run |
@@ -443,7 +451,7 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-24 / Incident summary | Read-only script `scripts/incident_summary.py` (commit `5741da4`, standard Python library only) that combines the alert history and request metrics from Prometheus, the API container logs and current health checks into one text report with rule-based suggestions. 11 tests use fake data; the CI run on that commit passed with 29 tests. The 99.29% coverage figure covers the `reliantops` package only, not this script. On the healthy Compose stack it reported no alerts, no 5xx responses and both health checks at 200 |
 | 2026-12-24 / Incident summary check | Run against the retained data of the two lab alerts of 2026-12-23 (section 13.5). 5xx report: `pending` from 07:10:30, `firing` from 07:15:30, last seen 07:22:30, 960 5xx log lines, endpoint `/lab/5xx`. Latency report: `pending` from 07:37:45, `firing` from 07:42:45, last seen 07:48:15, no 5xx log lines, endpoint `/lab/slow`. Start times are within 6 s of the separate alert logger, and the log request totals (1,780 and 1,020) equal the traffic script totals. Reports: `lab/alert-experiments/results/5xx-run2-incident-summary.txt` and `latency-run2-incident-summary.txt` |
 | 2026-12-24 / Incident summary limits | Fixed rules, not AI: it points to where to look first and does not confirm a cause. Checked against two past synthetic lab alerts with one faulty endpoint each; it was not run while an alert was firing, the `ReliantOpsAPIDown` suggestion was not tested, and database errors were tested only with made-up log lines. Alert times have a resolution of 15 s, and the API logs do not record request duration. It must be started by hand. No reduction in investigation time was measured, and there is no MTTD or MTTR figure |
-| 2026-12-25 / Image pins | Prometheus 3.16.0, Grafana 13.3.2 and PostgreSQL 16.16 pinned by version and digest instead of `latest` and `16` in the main and lab Compose files, the CI workflow and `scripts/restore-check.sh` (commit `cd8c1d9`). The pins are the images already in use, so no version changed. The Docker Hub tag `postgres:16.16` pointed to a different digest that day, which is why the digest is pinned as well. After a backup, the three containers were recreated: all four health checks returned 200, database row counts and an earlier Prometheus sample were unchanged, 3 alert rules were loaded, and the owner confirmed the Grafana dashboard by eye |
+| 2026-12-25 / Image pins | Prometheus 3.16.0, Grafana 13.3.2 and PostgreSQL 16.16 pinned by version and digest instead of `latest` and `16` in the main and lab Compose files, the CI workflow and `scripts/restore-check.sh` (commit `cd8c1d9`). The pins are the images already in use, so no version changed. The Docker Hub tag `postgres:16.16` pointed to a different digest that day, which is why the digest is pinned as well. After a backup, the three containers were recreated: all four health checks returned 200, database row counts and an earlier Prometheus sample were unchanged, 3 alert rules were loaded, and the Grafana dashboard was checked by eye |
 | 2026-12-25 / CI checks | Added Terraform `fmt -check`, `init -backend=false` and `validate` (v1.17.2) and `helm lint` (v4.3.3) to CI, with both downloads checked against their published SHA-256 (commit `658372c`). The pull request run passed in 2 min 5 s with 29 tests. Run locally, `helm lint` failed on a deliberately broken chart copy (exit code 1) and `terraform fmt -check` failed on an untidy file (exit code 3) |
 | 2026-12-25 / Rebuild check | The API image was built without cache from a clean local clone of commit `658372c`, containing no untracked or `.env` files, in 34 s. Python version, user id and installed package versions were identical to the running `reliantops-api:0.1`. Started with a fake database address, it returned 200 on `/health` and `/metrics` and 503 on `/health/database`, as intended |
 | 2026-12-25 / Pins, CI and rebuild limits | The rebuild covered the API image only, not the whole stack or its data, and used a local clone rather than a download from GitHub; the images were not compared byte for byte. `terraform validate` checks the code only: no plan or apply was run and AWS was not contacted. `helm lint` does not deploy the chart, and the plain Kubernetes manifests are not checked in CI. CI has no delivery step |
@@ -451,8 +459,8 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-25 / API-down drill | The Compose API was stopped on purpose. `ReliantOpsAPIDown` was `pending` after 21 s and `firing` after 83 s. The incident summary script, run while the alert was firing, reported the alert, no answer from the API and the container as exited. After the runbook fix, `/health/database` returned 200 in 3 s and the alert was inactive in 28 s. The drill exposed a wrong hint (PostgreSQL named although only the API was down), corrected and covered by a test in commit `ddd8c0a`. Files: `lab/alert-experiments/results/api-down-drill-timeline.txt` and `api-down-drill-incident-summary.txt` |
 | 2026-12-25 / Drill and runbook limits | One planned drill with a known cause and a clean stop; the commands were run by a script, not by a person working under pressure. Alert states were read every 5 s. Only the row for a stopped API in the API-down runbook was exercised; the other rows and the two other runbooks have not been used during a live alert. No MTTD or MTTR figure |
 | 2026-12-25 / README and quick start | README rewritten with two screenshots, and `scripts/create-local-env.sh` added (commit `73c8d2b`). The setup steps were followed in a clean clone with its own project name and new volumes: settings created with random passwords, stack started, `services` table created by the migration, one service added and listed, Grafana login accepted and the dashboard found. The stack answered 15 s after starting, and the service was still there after `docker compose down` and `up`. Limits: one run on the same laptop, using the existing API image instead of `--build`; the `git clone` from GitHub was not part of it. The screenshots show synthetic traffic and a planned outage |
-| 2026-12-24 / Baseline note | WSL had restarted about 10 minutes before the session (uptime 10 minutes): all four containers were up, ports 8000, 9090 and 3000 returned HTTP 200 and no Prometheus recovery was needed. This is the third restart in a row without the mount error since the folder mount (commit `fa37f78`); three restarts are not proof that the problem is gone |
-| Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
+| 2026-12-25 / Publication review | gitleaks v8.30.1 (download checked against its published SHA-256) scanned all 59 commits on all branches: 0 findings. The scanner first found a planted fake token, which shows that it was working. A search of file names in the history found no environment, key, dump or Terraform state files except the placeholder `.env.example`, and no standalone 12-digit number that could be an AWS account ID. An MIT license was added, internal working notes were removed and AWS resource IDs were hidden in this file; the earlier versions remain in the Git history. One tool on one date is not a guarantee |
+| Ongoing | Add verified metrics, evidence and limitations as the project progresses |
 
 ## 10. Update Policy
 
@@ -462,7 +470,7 @@ At the completion of each module or meaningful experiment:
 2. Record what was actually verified.
 3. Capture measurements and evidence.
 4. Record failures, limitations and inconclusive outcomes.
-5. Update the resume metrics ledger.
+5. Update the current results in section 8.
 6. Update the README only with verified, relevant portfolio information.
 7. Identify future improvement ideas separately from completed work.
 
@@ -502,11 +510,11 @@ or documented requirement is not treated as an implemented control.
 
 The following ReliantOps network resources were observed in `eu-north-1`:
 
-- VPC: `vpc-096fe386ad83bac73`, CIDR `10.20.0.0/16`.
-- Subnet: `subnet-0ac4f664e746d9e0f`, CIDR `10.20.1.0/24`,
+- VPC: `vpc-(ID hidden)`, CIDR `10.20.0.0/16`.
+- Subnet: `subnet-(ID hidden)`, CIDR `10.20.1.0/24`,
   availability zone `eu-north-1a`.
-- Internet gateway: `igw-05b63d242eca2c234`, attached to the ReliantOps VPC.
-- Route table: `rtb-0fab50f01797c96f6`, associated with the subnet,
+- Internet gateway: `igw-(ID hidden)`, attached to the ReliantOps VPC.
+- Route table: `rtb-(ID hidden)`, associated with the subnet,
   with an active `0.0.0.0/0` route to the internet gateway.
 - VPC DNS support and DNS hostnames are enabled.
 - The subnet has `MapPublicIpOnLaunch=false`.
@@ -603,7 +611,7 @@ A PostgreSQL custom-format dump was created from the local database.
 into a separately created temporary database, and the restored database
 contained the expected migration record and matched the original database's
 observed service-row count. The temporary restore-test database was then
-dropped with approval.
+dropped.
 
 This verifies one logical backup-and-restore exercise. It does not verify
 scheduled backups, retention, off-host storage, encrypted backup handling,
@@ -707,14 +715,14 @@ expenditure was authorized or performed as part of this decision.
 
 A future deployment decision requires:
 
-1. A revised budget or verified funding that satisfies the user's
+1. A revised budget or verified funding that satisfies the
    zero-out-of-pocket constraint.
 2. An itemized cost and billing review for the proposed deployment.
 3. Sufficient read-only inventory visibility to assess existing AWS
    resources and possible ongoing charges.
 4. Closure or explicit acceptance of the outstanding readiness gaps
    documented in Module 7.4.5.
-5. Explicit user approval before any provisioning or expenditure.
+5. A deliberate decision before any provisioning or expenditure.
 
 ### 12.5 Checkpoint Conclusion
 

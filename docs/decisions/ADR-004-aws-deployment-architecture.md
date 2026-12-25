@@ -304,5 +304,4 @@ or implementation decisions.
 - Existing project container configuration: compose.yaml
 - Existing infrastructure configuration: infrastructure/terraform/
 - Existing security design: docs/decisions/ADR-003-security-design.md
-- Project progress: docs/project-progress.md
 - Metrics and evidence: docs/metrics-and-evidence.md

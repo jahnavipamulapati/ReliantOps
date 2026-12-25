@@ -325,7 +325,7 @@ resource provisioning or expenditure.
   assuming that any service or resource will be free.
 - Account for EC2, EBS, public IPv4, data transfer, snapshots,
   certificate-related requirements, and any additional AWS services.
-- Obtain explicit user approval before creating chargeable resources.
+- Approve the cost before creating chargeable resources.
 - If acceptable zero out-of-pocket deployment cannot be established,
   continue local development without provisioning AWS resources.
 

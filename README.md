@@ -116,6 +116,10 @@ and its data.
 Deploying to AWS was [deferred](docs/decisions/ADR-004-aws-deployment-architecture.md) to keep the
 cost at zero. Design decisions are recorded in [`docs/decisions/`](docs/decisions).
 
+## License
+
+[MIT](LICENSE)
+
 ## Author
 
 Jahnavi Pamulapati
