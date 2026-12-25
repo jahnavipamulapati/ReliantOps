@@ -1,6 +1,6 @@
 # ReliantOps: Completion Checklist
 
-Last updated: 2026-12-24. Source of truth for evidence is `docs/metrics-and-evidence.md`;
+Last updated: 2026-12-25. Source of truth for evidence is `docs/metrics-and-evidence.md`;
 this file tracks what remains. An item is marked Done only when its evidence is recorded there.
 
 ## Original scenarios
@@ -10,8 +10,8 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 | 1 | Application unavailable: health check, alert, recovery | Done (live lifecycle, Module 6.11) |
 | 2 | HTTP 5xx errors: metrics, alert, investigation | Done (live lifecycle in lab, 2026-12-19; repeated on the pinned image, 2026-12-23) |
 | 3 | High latency: metrics, alert | Done (live lifecycle in lab, 2026-12-19; repeated on the pinned image, 2026-12-23) |
-| 4 | Infrastructure recreated with Terraform | Partial: network foundation only; validate and recreate test not done |
-| 5 | Release validated by CI/CD | Partial: tests on pinned versions, Compose validation, image build, promtool, Trivy gate (green run 2026-12-23); no Terraform check or delivery step |
+| 4 | Infrastructure recreated with Terraform | Partial: network foundation only; `fmt` and `validate` run in CI since 2026-12-25 (commit `658372c`); recreate test not done |
+| 5 | Release validated by CI/CD | Partial: tests on pinned versions, Compose validation, image build, promtool, Trivy gate (green run 2026-12-23); Terraform `fmt` and `validate` and `helm lint` added 2026-12-25 (commit `658372c`); no delivery step |
 | 6 | Inconsistent server configuration: Ansible | Done (one local node: idempotent second run, drift detected and repaired, 2026-12-24, commit `6d27c59`); remote hosts and several nodes not tested |
 | 7 | Orchestration: Kubernetes and Helm | Done (local single-node `kind` cluster: health checks pass, Helm install and one replica-count upgrade work, 2026-12-24, commits `cdb4f0e` and `023f879`); Helm rollback, application version upgrades and several nodes not tested |
 | 8 | Image vulnerabilities: Trivy | Partial: pinned scanner, image and repository scans recorded, Trivy gate in CI; no remediation of findings, no Git history scan |
@@ -23,12 +23,12 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 ## Gaps found along the way
 
 - Prometheus failed to start after WSL restarts (four occurrences, 2026-12-11 to 2026-12-22); mitigated by mounting the whole monitoring folder (commit fa37f78), which passed two restart cycles without the error (2026-12-22 and 2026-12-23; not proof). After that restart, host ports 8000 and 9090 needed the containers recreated; cause not proven.
-- Pin the Prometheus and Grafana image versions (currently `latest`).
+- Prometheus, Grafana and PostgreSQL images pinned by version and digest 2026-12-25 (commit `cd8c1d9`).
 - Refreshed base image adopted 2026-12-23: base pinned by digest, Python packages pinned in `constraints.txt` (53 high, none fixable; commit `2a87705`). The 5xx and latency alert experiments were repeated on the pinned image the same day (commit `fb7a61a`; consistent with 2026-12-19, section 13.5 of the evidence file); `ReliantOpsAPIDown` was not re-run.
 - Terraform findings left unchanged: AWS-0104 (unrestricted egress, pending egress review in ADR-003 and ADR-005) and AWS-0178 (VPC flow logs, a cost consideration).
-- Add a Terraform validate step to CI (promtool and Trivy steps added 2026-12-23, commits `b493d3a` and `cff500e`).
+- CI checks added: promtool and Trivy 2026-12-23 (commits `b493d3a` and `cff500e`); Terraform `fmt` and `validate` and `helm lint` 2026-12-25 (commit `658372c`).
 - Decide whether Alertmanager is in scope or a documented limitation.
-- Add the alert lab runs to `docs/reliability-testing.md`.
+- Alert lab runs and the Kubernetes failure test added to `docs/reliability-testing.md` (section 13, 2026-12-25).
 - Docker credential helper fails in WSL; a temporary config is the workaround.
 - Fill the remaining "pending measurement" ledger rows only from real evidence.
 
@@ -66,7 +66,7 @@ telling the owner first. An item is Done only when its evidence is recorded in
 | Wed 2026-12-30 | Kubernetes buffer and evidence | Evidence recorded | Done early on 2026-12-24: evidence recorded, including a short failure test |
 | Thu 2026-12-31 | Incident-summary script, part 1 | Collects alert state, metrics and logs | Done early on 2026-12-24 (commit `5741da4`) |
 | Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Done early on 2026-12-24: both reports match the recorded lab alerts of 2026-12-23 |
-| Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate and `helm lint` in CI; rebuild checks | Committed | Planned |
+| Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate and `helm lint` in CI; rebuild checks | Committed | Done early on 2026-12-25 (commits `cd8c1d9` and `658372c`); the rebuild check covered the API image only |
 | Sun 2027-01-03 | Architecture diagram, runbooks, troubleshooting guide | In the repository | Planned |
 | Mon 2027-01-04 | README final pass, dated Grafana screenshots, alert recording, interview pack | Showcase assets ready | Planned |
 | Tue 2027-01-05 | Pre-publication clean-up, final test and CI run, decision on going public | Clean report | Planned |

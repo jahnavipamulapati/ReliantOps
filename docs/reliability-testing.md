@@ -331,3 +331,45 @@ was inconclusive, it is identified as such.
 Future experiments should capture reproducible command outputs, timestamps,
 service states, health responses, and relevant logs. Credentials and sensitive
 values must be redacted before evidence is stored or shared.
+
+## 13. Later Experiments: Alerts and Kubernetes (December 2026)
+
+Added 2026-12-25. Sections 1 to 12 describe Module 6.4 and are unchanged. The results
+below come from `docs/metrics-and-evidence.md`, which holds the full record.
+
+### 13.1 Alert Lifecycle Under Injected Faults
+
+An isolated lab ran the real API with two extra fault routes. Each run sent healthy
+traffic for 120 s, faults for 480 s, then healthy traffic until the alert cleared, at up
+to 2 requests per second.
+
+| Measure | 5xx, 2026-12-19 | 5xx, 2026-12-23 | Latency, 2026-12-19 | Latency, 2026-12-23 |
+|---|---|---|---|---|
+| Alert `pending` after fault start | 29 s | 33 s | 59 s | 64 s |
+| Alert `firing` after fault start | 5 min 30 s | 5 min 33 s | 5 min 59 s | 6 min 4 s |
+| Alert `inactive` after faults stopped | 4 min 39 s | 4 min 47 s | 3 min 43 s | 3 min 48 s |
+
+Most of the time before `firing` is deliberate: both rules wait 5 minutes (`for: 5m`), so
+that short spikes do not raise an alert. The slow return to `inactive` comes from the
+5-minute rate window.
+
+**Limits:** two runs per alert with constant synthetic traffic and one faulty route each.
+No Alertmanager, so no notification was sent. These are not MTTD or MTTR figures.
+
+### 13.2 Database Outage and Pod Replacement on Kubernetes
+
+One run on 2026-12-24 on a local single-node `kind` cluster with one API replica.
+
+| Check | Result |
+|---|---|
+| Database scaled to 0 | API pod not ready after 33 s; the Service had no ready endpoint |
+| A further 75 s without the database | 0 API restarts; `/health` still HTTP 200 inside the pod |
+| Database scaled back to 1 | API ready again in 6 s; a marker row was still present |
+| API pod deleted | A new pod was ready in 11 s |
+
+This matches sections 4 and 5: a database outage makes the API unready but does not
+restart it. Deleting a pod is not the same as an application crash, so section 7 is still
+open: automatic recovery from a crash has not been demonstrated.
+
+**Limits:** single run, no traffic during the test and downtime not measured. A node
+failure was not tested.
