@@ -7,7 +7,7 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 
 | # | Scenario | Status |
 |---|---|---|
-| 1 | Application unavailable: health check, alert, recovery | Done (live lifecycle, Module 6.11) |
+| 1 | Application unavailable: health check, alert, recovery | Done (live lifecycle, Module 6.11; runbook drill 2026-12-25, commit `ddd8c0a`) |
 | 2 | HTTP 5xx errors: metrics, alert, investigation | Done (live lifecycle in lab, 2026-12-19; repeated on the pinned image, 2026-12-23) |
 | 3 | High latency: metrics, alert | Done (live lifecycle in lab, 2026-12-19; repeated on the pinned image, 2026-12-23) |
 | 4 | Infrastructure recreated with Terraform | Partial: network foundation only; `fmt` and `validate` run in CI since 2026-12-25 (commit `658372c`); recreate test not done |
@@ -17,7 +17,7 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 | 8 | Image vulnerabilities: Trivy | Partial: pinned scanner, image and repository scans recorded, Trivy gate in CI; no remediation of findings, no Git history scan |
 | 9 | Credential protection: secrets management | Partial: local env-file separation only |
 | 10 | Data recovery: backup and restore | Partial: backup and restore into a throwaway server verified 2026-12-23 (scripts and runbook, commit `29799ec`); restore into the live Compose database not tested; no schedule or off-machine copy |
-| 11 | Incident investigation: AI-assisted analysis | Done in a rule-based form, without AI: read-only incident summary script checked against two lab alerts (2026-12-24, commit `5741da4`); no AI model is used and no cause is confirmed automatically |
+| 11 | Incident investigation: AI-assisted analysis | Done in a rule-based form, without AI: read-only incident summary script checked against two lab alerts (2026-12-24, commit `5741da4`) and used during a live API-down drill (2026-12-25, commit `ddd8c0a`); no AI model is used and no cause is confirmed automatically |
 | 12 | AWS application deployment | Deferred by decision on 2026-12-10 (zero-cost budget) |
 
 ## Gaps found along the way
@@ -34,7 +34,7 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 
 ## Portfolio showcase (after the technical layers)
 
-- Architecture diagram, runbooks, troubleshooting guide, teardown steps.
+- Architecture diagram, runbooks and troubleshooting guide added 2026-12-25 (commit `ddd8c0a`); teardown steps still to be written.
 - Dated Grafana screenshots and a short alert-lifecycle recording.
 - README final pass and resume bullets taken only from ledger rows marked Ready.
 - Before the repository is made public: full secret scan of the history, read the evidence file as a stranger would, add a license.
@@ -67,7 +67,7 @@ telling the owner first. An item is Done only when its evidence is recorded in
 | Thu 2026-12-31 | Incident-summary script, part 1 | Collects alert state, metrics and logs | Done early on 2026-12-24 (commit `5741da4`) |
 | Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Done early on 2026-12-24: both reports match the recorded lab alerts of 2026-12-23 |
 | Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate and `helm lint` in CI; rebuild checks | Committed | Done early on 2026-12-25 (commits `cd8c1d9` and `658372c`); the rebuild check covered the API image only |
-| Sun 2027-01-03 | Architecture diagram, runbooks, troubleshooting guide | In the repository | Planned |
+| Sun 2027-01-03 | Architecture diagram, runbooks, troubleshooting guide | In the repository | Done early on 2026-12-25 (commit `ddd8c0a`) |
 | Mon 2027-01-04 | README final pass, dated Grafana screenshots, alert recording, interview pack | Showcase assets ready | Planned |
 | Tue 2027-01-05 | Pre-publication clean-up, final test and CI run, decision on going public | Clean report | Planned |
 

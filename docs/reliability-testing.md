@@ -373,3 +373,24 @@ open: automatic recovery from a crash has not been demonstrated.
 
 **Limits:** single run, no traffic during the test and downtime not measured. A node
 failure was not tested.
+
+### 13.3 API-Down Drill With the Runbook
+
+One planned drill on 2026-12-25 on the normal Compose stack. The API was stopped on purpose
+and brought back with the fix in `docs/runbooks/api-down.md`. A script ran the commands.
+
+| Event | Time |
+|---|---|
+| Alert `pending` | 21 s after the API was stopped |
+| Alert `firing` | 83 s after the API was stopped |
+| `/health/database` HTTP 200 | 3 s after the fix was started |
+| Alert `inactive` | 28 s after the fix was started |
+
+The incident summary script was run while the alert was firing. It named the right alert and
+showed the container as exited, but it also suggested checking PostgreSQL first, although the
+database was healthy. The script had treated "no answer from the API" as a database failure.
+This was corrected and covered by a test (commit `ddd8c0a`). The saved report keeps the wrong
+hint, because it records what happened.
+
+**Limits:** one planned drill with a known cause and a clean stop, not a crash. The alert state
+was read every 5 s. The fix started at once, so these times are not MTTD or MTTR.
