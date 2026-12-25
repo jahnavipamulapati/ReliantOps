@@ -34,8 +34,8 @@ this file tracks what remains. An item is marked Done only when its evidence is 
 
 ## Portfolio showcase (after the technical layers)
 
-- Architecture diagram, runbooks and troubleshooting guide added 2026-12-25 (commit `ddd8c0a`); teardown steps still to be written.
-- Dated Grafana screenshots and a short alert-lifecycle recording.
+- Architecture diagram, runbooks and troubleshooting guide added 2026-12-25 (commit `ddd8c0a`); teardown steps added to the README (commit `73c8d2b`).
+- Dated dashboard and firing-alert screenshots added to the README 2026-12-25 (commit `73c8d2b`); the owner agreed to use the screenshot instead of a recording.
 - README final pass and resume bullets taken only from ledger rows marked Ready.
 - Before the repository is made public: full secret scan of the history, read the evidence file as a stranger would, add a license.
 
@@ -68,7 +68,7 @@ telling the owner first. An item is Done only when its evidence is recorded in
 | Fri 2027-01-01 | Incident-summary script, part 2, tested against the alert lab | Summary matches a real lab alert | Done early on 2026-12-24: both reports match the recorded lab alerts of 2026-12-23 |
 | Sat 2027-01-02 | Lab runs added to the reliability doc; Prometheus and Grafana image pins; Terraform validate and `helm lint` in CI; rebuild checks | Committed | Done early on 2026-12-25 (commits `cd8c1d9` and `658372c`); the rebuild check covered the API image only |
 | Sun 2027-01-03 | Architecture diagram, runbooks, troubleshooting guide | In the repository | Done early on 2026-12-25 (commit `ddd8c0a`) |
-| Mon 2027-01-04 | README final pass, dated Grafana screenshots, alert recording, interview pack | Showcase assets ready | Planned |
+| Mon 2027-01-04 | README final pass, dated Grafana screenshots, alert recording, interview pack | Showcase assets ready | In progress since 2026-12-25: README and screenshots done (commit `73c8d2b`); interview pack left |
 | Tue 2027-01-05 | Pre-publication clean-up, final test and CI run, decision on going public | Clean report | Planned |
 
 ### What portfolio-ready means

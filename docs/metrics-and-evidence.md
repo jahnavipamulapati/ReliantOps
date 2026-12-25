@@ -323,8 +323,8 @@ redacted before evidence is stored or shared.
 
 | Achievement / Metric | Current evidence | Resume readiness |
 |---|---|---|
-| Automated tests | 18 passed, re-run 2026-12-13 (pytest 9.2.0, Python 3.12.3) | Ready |
-| Test coverage | 99.29% (140 of 141 statements), re-run 2026-12-13 | Ready |
+| Automated tests | 33 passed in CI, 2026-12-25 (18 for the API, 15 for the incident summary script) | Ready |
+| Test coverage | 99.29% of the `reliantops` package, CI run 2026-12-25; the scripts are not included | Ready |
 | Coverage threshold | 90% enforced via `--cov-fail-under=90` in `pyproject.toml`; gate met on 2026-12-13 | Ready |
 | Database persistence | Verified across restart | Qualitative claim supported |
 | Database outage detection | Verified HTTP 503 | Qualitative claim supported |
@@ -333,8 +333,16 @@ redacted before evidence is stored or shared.
 | Container runs as non-root user | Verified uid 999 and HTTP 200 on `/health` and `/health/database` in a standalone container, 2026-12-13; running API container also reports uid 999 (`id`, 2026-12-22) and Trivy reports configured user `appuser` for the image | Ready (configuration claim) |
 | Automatic API crash recovery | Not observed | Do not claim |
 | Terraform provisioning improvement | No baseline | Pending measurement |
-| CI/CD pipeline speed | Observed 42-58 s across the last 5 runs (2026-12-13); not a systematic measurement | Pending measurement |
+| CI/CD pipeline speed | 1 min 58 s to 2 min 5 s in three runs on 2026-12-25, after the Terraform and Helm checks were added; not a systematic measurement | Pending measurement |
 | Live alert lifecycle (lab) | High-5xx: pending 29 s, firing 5 min 30 s, cleared 4 min 39 s after faults stopped. High-latency: pending 59 s, firing 5 min 59 s, cleared 3 min 43 s after faults stopped. Single runs, isolated lab, synthetic traffic, about ±20 s | Observation supported; do not present as MTTD/MTTR or production performance |
+| Kubernetes deployment (local) | API and PostgreSQL on a single-node `kind` cluster: health checks, memory limits, non-root containers, migration Job (2026-12-24, commit `cdb4f0e`) | Ready; always say local single-node |
+| Kubernetes failure test (local) | Database outage: API unready after 33 s with 0 restarts, ready 6 s after the database returned. Deleted pod replaced in 11 s. Single run | Observation supported; not zero downtime and not crash recovery |
+| Helm chart | Install and one upgrade from 1 to 2 replicas (2026-12-24, commit `023f879`); linted in CI | Ready; do not claim rollback or application version upgrades |
+| Ansible node baseline | Second run changed nothing; changed settings found and repaired on one local node (2026-12-24, commit `6d27c59`) | Ready; say one local node |
+| Backup and restore check | 10,000 synthetic rows restored to a separate server; row count and checksum matched (2026-12-23, commit `29799ec`) | Ready; do not claim a restore into the live database |
+| Terraform and Helm checks in CI | `fmt`, `validate` and `helm lint` on every pull request update (2026-12-25, commit `658372c`) | Ready; no plan, apply or deployment |
+| Alert runbooks and API-down drill | One runbook for each of 3 alerts; one drill: firing after 83 s, healthy 3 s after the fix was started (2026-12-25, commit `ddd8c0a`) | Observation supported; one planned drill, not MTTD or MTTR |
+| Incident summary script | Rule-based report checked against two lab alerts and used in one drill, which exposed a wrong hint that was corrected (commits `5741da4`, `ddd8c0a`) | Ready; do not call it AI or root cause analysis |
 | Container image vulnerability scan (Trivy) | 2026-12-22, Trivy 0.76.2, database updated 2026-12-22: API image 0 critical, 64 high (all in the Debian 13.8 base layer; 11 with fixes available, 53 without), no secrets; refreshed base image test: 53 high, none fixable | Observation supported; state the date and scanner version; do not claim the image is secure |
 | MTTD / MTTR | No systematic measurement | Pending measurement |
 | Automation time savings | No baseline | Pending measurement |
@@ -442,6 +450,7 @@ Only verified, revalidated outcomes should be converted into resume claims.
 | 2026-12-25 / Operations documents | Added `docs/architecture.md` with two diagrams, one runbook for each of the three alerts and `docs/troubleshooting.md` (commit `ddd8c0a`). The incident summary script now names the matching runbook; its tests went from 11 to 15 and passed locally |
 | 2026-12-25 / API-down drill | The Compose API was stopped on purpose. `ReliantOpsAPIDown` was `pending` after 21 s and `firing` after 83 s. The incident summary script, run while the alert was firing, reported the alert, no answer from the API and the container as exited. After the runbook fix, `/health/database` returned 200 in 3 s and the alert was inactive in 28 s. The drill exposed a wrong hint (PostgreSQL named although only the API was down), corrected and covered by a test in commit `ddd8c0a`. Files: `lab/alert-experiments/results/api-down-drill-timeline.txt` and `api-down-drill-incident-summary.txt` |
 | 2026-12-25 / Drill and runbook limits | One planned drill with a known cause and a clean stop; the commands were run by a script, not by a person working under pressure. Alert states were read every 5 s. Only the row for a stopped API in the API-down runbook was exercised; the other rows and the two other runbooks have not been used during a live alert. No MTTD or MTTR figure |
+| 2026-12-25 / README and quick start | README rewritten with two screenshots, and `scripts/create-local-env.sh` added (commit `73c8d2b`). The setup steps were followed in a clean clone with its own project name and new volumes: settings created with random passwords, stack started, `services` table created by the migration, one service added and listed, Grafana login accepted and the dashboard found. The stack answered 15 s after starting, and the service was still there after `docker compose down` and `up`. Limits: one run on the same laptop, using the existing API image instead of `--build`; the `git clone` from GitHub was not part of it. The screenshots show synthetic traffic and a planned outage |
 | 2026-12-24 / Baseline note | WSL had restarted about 10 minutes before the session (uptime 10 minutes): all four containers were up, ports 8000, 9090 and 3000 returned HTTP 200 and no Prometheus recovery was needed. This is the third restart in a row without the mount error since the folder mount (commit `fa37f78`); three restarts are not proof that the problem is gone |
 | Ongoing | Add verified metrics, evidence, limitations and resume candidates as modules progress |
 
